@@ -16,6 +16,7 @@ const STEP = 1.25; // fator dos botões e das teclas + e −
 const WHEEL_SPEED = 0.0015; // quanto cada "px" da roda aproxima
 const MAX_WHEEL_DELTA = 100; // evita pulos grandes (roda rápida, touchpad)
 const CLICK_TOLERANCE = 5; // px: andou mais que isso = arraste, não clique
+const WHEEL_IDLE_MS = 150; // sem roda por esse tempo = o gesto acabou
 
 type Point = { x: number; y: number };
 type Gesture =
@@ -30,6 +31,11 @@ const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2
  * pinça (em torno do meio dos dedos), arrastar a área vazia com zoom e as
  * teclas + − 0. viewportRef = a "janela" (overflow-hidden); size = tamanho
  * dela, medido fora daqui.
+ *
+ * Desempenho: o mouse e os dedos mandam eventos mais rápido que a tela
+ * desenha. Os movimentos são guardados e aplicados no máximo uma vez por
+ * quadro (requestAnimationFrame), então há um render por quadro, não um por
+ * evento.
  */
 export function usePlanZoom(
   viewportRef: RefObject<HTMLDivElement | null>,
@@ -39,6 +45,8 @@ export function usePlanZoom(
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [animate, setAnimate] = useState(false); // transição só nos botões e teclas
   const [panning, setPanning] = useState(false);
+  // Gesto em andamento (roda, pinça ou arraste): o palco usa will-change.
+  const [gesturing, setGesturing] = useState(false);
 
   // Tamanho atual para os listeners (a roda é registrada uma vez só).
   const sizeRef = useRef(size);
@@ -51,6 +59,12 @@ export function usePlanZoom(
   const downAt = useRef<Point | null>(null);
   const moved = useRef(false);
 
+  // --- um render por quadro ---
+  const frame = useRef(0);
+  const pendingView = useRef<View | null>(null); // pan/pinça: a vista de destino
+  const pendingWheel = useRef<{ factor: number; point: Point } | null>(null); // roda: acumulada
+  const wheelIdle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
   // O que aparece: sempre dentro dos limites (ex.: depois de a janela diminuir).
   const shown = size ? clampView(view, size) : DEFAULT_VIEW;
 
@@ -61,6 +75,33 @@ export function usePlanZoom(
     setAnimate(smooth);
     setView((v) => change(clampView(v, current), current));
   }, []);
+
+  // Aplica o que se acumulou desde o último quadro.
+  const flush = useCallback(() => {
+    frame.current = 0;
+    const wheel = pendingWheel.current;
+    const next = pendingView.current;
+    pendingWheel.current = null;
+    pendingView.current = null;
+    if (wheel) {
+      apply((v, s) => zoomAt(v, v.scale * wheel.factor, wheel.point.x, wheel.point.y, s), false);
+    } else if (next) {
+      setAnimate(false);
+      setView(next);
+    }
+  }, [apply]);
+
+  const schedule = useCallback(() => {
+    if (!frame.current) frame.current = requestAnimationFrame(flush);
+  }, [flush]);
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      clearTimeout(wheelIdle.current);
+    },
+    [],
+  );
 
   const zoomBy = useCallback(
     (factor: number) =>
@@ -84,6 +125,7 @@ export function usePlanZoom(
 
   // Roda do mouse: o React registra onWheel como passivo (não dá para impedir
   // a rolagem da página), então o listener é nativo, com passive: false.
+  // Os giros do mesmo quadro se somam (fatores multiplicados).
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -91,12 +133,18 @@ export function usePlanZoom(
       event.preventDefault();
       const raw = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY; // 1 = linhas
       const delta = Math.max(-MAX_WHEEL_DELTA, Math.min(MAX_WHEEL_DELTA, raw));
+      const factor = Math.exp(-delta * WHEEL_SPEED);
       const point = local(event.clientX, event.clientY);
-      apply((v, s) => zoomAt(v, v.scale * Math.exp(-delta * WHEEL_SPEED), point.x, point.y, s), false);
+      const previous = pendingWheel.current;
+      pendingWheel.current = { factor: (previous?.factor ?? 1) * factor, point };
+      schedule();
+      setGesturing(true);
+      clearTimeout(wheelIdle.current);
+      wheelIdle.current = setTimeout(() => setGesturing(false), WHEEL_IDLE_MS);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [viewportRef, local, apply]);
+  }, [viewportRef, local, schedule]);
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     const target = event.target as Element;
@@ -118,6 +166,7 @@ export function usePlanZoom(
         startView: shown,
       };
       setPanning(false);
+      setGesturing(true);
       return;
     }
 
@@ -131,10 +180,12 @@ export function usePlanZoom(
       };
       event.currentTarget.setPointerCapture(event.pointerId);
       setPanning(true);
+      setGesturing(true);
     }
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    // Sem botão apertado (mouse só passando por cima): não faz nada.
     if (!pointers.current.has(event.pointerId)) return;
     const point = local(event.clientX, event.clientY);
     pointers.current.set(event.pointerId, point);
@@ -146,18 +197,16 @@ export function usePlanZoom(
     const g = gesture.current;
     const current = sizeRef.current;
     if (!g || !current) return;
-    setAnimate(false);
     if (g.type === "pan") {
-      setView(
-        clampView(
-          {
-            scale: g.startView.scale,
-            x: g.startView.x + point.x - g.start.x,
-            y: g.startView.y + point.y - g.start.y,
-          },
-          current,
-        ),
+      pendingView.current = clampView(
+        {
+          scale: g.startView.scale,
+          x: g.startView.x + point.x - g.start.x,
+          y: g.startView.y + point.y - g.start.y,
+        },
+        current,
       );
+      schedule();
     } else if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
       const scale = clampScale((g.startView.scale * distance(a, b)) / g.startDist);
@@ -165,7 +214,11 @@ export function usePlanZoom(
       const cx = (g.startMid.x - g.startView.x) / g.startView.scale;
       const cy = (g.startMid.y - g.startView.y) / g.startView.scale;
       const mid = middle(a, b);
-      setView(clampView({ scale, x: mid.x - cx * scale, y: mid.y - cy * scale }, current));
+      pendingView.current = clampView(
+        { scale, x: mid.x - cx * scale, y: mid.y - cy * scale },
+        current,
+      );
+      schedule();
     }
   }
 
@@ -175,6 +228,7 @@ export function usePlanZoom(
     if (pointers.current.size === 0) {
       gesture.current = null;
       setPanning(false);
+      setGesturing(false);
     }
   }
 
@@ -192,6 +246,7 @@ export function usePlanZoom(
     view: shown,
     animate,
     panning,
+    gesturing,
     canZoomIn: shown.scale < MAX_SCALE - 0.001,
     canZoomOut: shown.scale > MIN_SCALE + 0.001,
     zoomIn,

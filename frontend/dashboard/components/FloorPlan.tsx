@@ -1,57 +1,26 @@
 "use client";
 
-import { Check, Lock, LockOpen, Monitor, Move, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Move } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useBoard } from "@/hooks/useBoard";
 import { usePlanZoom } from "@/hooks/usePlanZoom";
-import { contentLabel } from "@/lib/content";
-import type { Catalog } from "@/lib/content";
 import { clampPosition, FALLBACK_LIMITS, limits } from "@/lib/planBounds";
 import type { Size } from "@/lib/planBounds";
-import { statusConfig } from "@/lib/status";
 import { ui } from "@/lib/ui";
 import type { Client, Experience, FocusState, Image } from "@/types/api";
 import BoardToolbar from "./BoardToolbar";
 import FocusBanner from "./FocusBanner";
 import FocusModal from "./FocusModal";
 import LockModal from "./LockModal";
+import PlanPin from "./PlanPin";
+import type { PinActions } from "./PlanPin";
 import ScreenModal from "./ScreenModal";
-import StatusDot from "./StatusDot";
 import ZoomControls from "./ZoomControls";
 
 const KEY_STEP = 2; // % por seta; com Shift anda 10
 const LOCKED_MESSAGE =
   "Esta tela está travada. Use o botão de trava no card para destravar.";
-
-// Pin do protótipo: ~176 px de largura (entre 160 e 208 px) e 64 px de altura.
-const PIN_WIDTH = "clamp(10rem, 13vw, 13rem)";
-
-// Linha de baixo do pin: o conteúdo quando Em uso; senão, o nome do estado.
-function pinSubtitle(client: Client, catalog: Catalog): string {
-  if (client.status === "busy") return contentLabel(client, catalog);
-  if (client.status === "error") return "Erro de orientação";
-  return statusConfig[client.status].label;
-}
-
-// Tudo o que o pin mostra, em texto (para o leitor de tela).
-function pinLabel(
-  client: Client,
-  catalog: Catalog,
-  inFocus: boolean,
-  number: number | undefined,
-): string {
-  const parts = [client.name];
-  if (client.status === "busy") parts.push(contentLabel(client, catalog));
-  parts.push(client.status === "error" ? "Erro de orientação" : statusConfig[client.status].label);
-  if (inFocus) parts.push("em foco");
-  // Desligada ou em pausa vencem o erro no estado, mas o aviso continua.
-  if (client.orientationMismatch && client.status !== "error") {
-    parts.push("orientação incorreta");
-  }
-  if (number !== undefined) parts.push(`número ${number}`);
-  return parts.join(", ");
-}
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -242,6 +211,35 @@ export default function FloorPlan({
     board.move(client.id, round(next.x), round(next.y));
   }
 
+  // Ações dos pins com identidade ESTÁVEL (o mesmo objeto a cada render), para
+  // o memo do PlanPin funcionar. Cada uma chama a versão mais recente da
+  // função (guardada no ref logo após cada render), então nada fica velho.
+  // (setLockTargetId já é estável por natureza, então vai direto.)
+  const latest = useRef<Omit<PinActions, "lock"> | null>(null);
+  useLayoutEffect(() => {
+    latest.current = {
+      select: handleSelect,
+      pointerDown: handlePointerDown,
+      pointerMove: handlePointerMove,
+      pointerUp: handlePointerUp,
+      pointerCancel: handlePointerCancel,
+      keyDown: handleKeyDown,
+    };
+  });
+  const pinActions = useMemo<PinActions>(
+    () => ({
+      select: (client) => latest.current?.select(client),
+      pointerDown: (event, client) => latest.current?.pointerDown(event, client),
+      pointerMove: (event, client) => latest.current?.pointerMove(event, client),
+      pointerUp: (client) => latest.current?.pointerUp(client),
+      pointerCancel: () => latest.current?.pointerCancel(),
+      keyDown: (event, client) => latest.current?.keyDown(event, client),
+      lock: setLockTargetId,
+    }),
+    [],
+  );
+  const catalog = useMemo(() => ({ experiences, images }), [experiences, images]);
+
   function handleConfirmFocus() {
     const clientId = focusTargetId;
     setFocusTargetId(null);
@@ -309,7 +307,10 @@ export default function FloorPlan({
             : "border-border bg-surface"
         } ${zoom.view.scale > 1 ? (zoom.panning ? "cursor-grabbing" : "cursor-grab") : ""}`}
       >
-        {/* Palco: mesmo tamanho da janela; os pins ficam em % dele e crescem com o zoom. */}
+        {/* Palco: mesmo tamanho da janela; os pins ficam em % dele e crescem com o
+            zoom. Anima só transform. will-change só durante gestos: parado, a
+            camada é redesenhada nítida na escala atual (com will-change fixo
+            o navegador reaproveitaria a imagem ampliada, que fica borrada). */}
         <div
           ref={stageRef}
           data-plan-stage
@@ -318,110 +319,26 @@ export default function FloorPlan({
           }}
           className={`absolute inset-0 origin-top-left ${
             zoom.animate ? "transition-transform duration-250 ease-[var(--ease-out)]" : ""
-          }`}
+          } ${zoom.gesturing ? "will-change-transform" : ""}`}
         >
           {clients.map((client, index) => {
             const position = positionOf(client);
-            const draggable = editMode && !client.locked;
-            const dragging = drag?.id === client.id;
-            const number = board.numbers?.[client.id];
-            const inFocus = focus?.clientId === client.id;
-            const catalog = { experiences, images };
-
             return (
-              <div
+              <PlanPin
                 key={client.id}
+                client={client}
+                x={position.x}
+                y={position.y}
+                catalog={catalog}
+                editMode={editMode}
+                dragging={drag?.id === client.id}
+                inFocus={focus?.clientId === client.id}
+                number={board.numbers?.[client.id]}
+                busy={board.busyId === client.id}
                 // O primeiro pin é medido (com a trava, no modo de edição).
-                ref={index === 0 ? setFirstPin : undefined}
-                style={{
-                  left: `${position.x}%`,
-                  top: `${position.y}%`,
-                  width: PIN_WIDTH,
-                }}
-                className={`absolute flex max-w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col ${
-                  dragging ? "z-10" : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSelect(client)}
-                  onPointerDown={(e) => handlePointerDown(e, client)}
-                  onPointerMove={(e) => handlePointerMove(e, client)}
-                  onPointerUp={() => handlePointerUp(client)}
-                  onPointerCancel={handlePointerCancel}
-                  onKeyDown={(e) => handleKeyDown(e, client)}
-                  aria-haspopup={editMode ? undefined : "dialog"}
-                  aria-label={pinLabel(client, catalog, inFocus, number)}
-                  // Transição própria: "interactive" não anima o translate (subir 2 px).
-                  // No modo de edição a trava fica colada embaixo e o pin não sobe.
-                  className={`relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-card px-3 text-left transition-[translate,border-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:border-accent hover:shadow-lg hover:shadow-accent/30 focus-visible:border-accent focus-visible:shadow-lg focus-visible:shadow-accent/30 ${
-                    inFocus || dragging ? "border-accent" : "border-border"
-                  } ${
-                    dragging ? "shadow-lg shadow-accent/30" : "shadow-md shadow-black/40"
-                  } ${
-                    editMode
-                      ? "rounded-b-none"
-                      : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
-                  } ${draggable ? "cursor-grab touch-none select-none" : ""}`}
-                >
-                  <StatusDot status={client.status} pulse />
-                  <Monitor
-                    aria-hidden="true"
-                    strokeWidth={1.5}
-                    className="h-[22px] w-[22px] shrink-0 text-foreground"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm leading-tight font-bold">
-                      {client.name}
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs text-muted">
-                      {pinSubtitle(client, catalog)}
-                    </span>
-                  </span>
-                  {client.orientationMismatch && (
-                    <TriangleAlert
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 shrink-0 text-status-error"
-                    />
-                  )}
-                  {number !== undefined && (
-                    // Modo de identificação (o número também está no aria-label).
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white"
-                    >
-                      {number}
-                    </span>
-                  )}
-                </button>
-
-                {editMode && (
-                  <button
-                    type="button"
-                    onClick={() => setLockTargetId(client.id)}
-                    disabled={board.busyId === client.id}
-                    className="interactive flex min-h-11 w-full items-center gap-1.5 rounded-b-md border border-t-0 border-border bg-card px-3 text-left text-xs hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {client.locked ? (
-                      <Lock
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5 text-accent-light"
-                      />
-                    ) : (
-                      <LockOpen
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5 text-muted"
-                      />
-                    )}
-                    {client.locked ? "Travada" : "Livre"}
-                    <span className="sr-only">
-                      {" "}
-                      — {client.locked ? "destravar" : "travar"} posição de{" "}
-                      {client.name}
-                    </span>
-                  </button>
-                )}
-              </div>
+                measureRef={index === 0 ? setFirstPin : undefined}
+                actions={pinActions}
+              />
             );
           })}
         </div>

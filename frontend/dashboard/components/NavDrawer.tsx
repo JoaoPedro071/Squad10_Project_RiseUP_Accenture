@@ -61,11 +61,17 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Esconder a barra de rolagem estreitaria a página e tudo "pularia" para a
+    // direita; o padding do tamanho da barra compensa (só se ela existir).
+    const body = document.body;
+    const previous = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = "hidden";
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previousOverflow;
+      body.style.overflow = previous.overflow;
+      body.style.paddingRight = previous.paddingRight;
     };
   }, [open, onClose]);
 
@@ -87,12 +93,15 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
 
   return (
     <>
-      {/* Camada escura: clicar nela fecha. */}
+      {/* Camada escura: clicar nela fecha. Sem desfoque (o backdrop-filter
+          recalcula o desfoque da tela inteira a cada quadro). Anima só a
+          opacidade; will-change só enquanto aberta, para não manter uma camada
+          do tamanho da tela à toa (ao fechar, a transição já em curso segue). */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-sm transition-opacity duration-250 ease-[var(--ease-out)] ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
+        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-250 ease-[var(--ease-out)] ${
+          open ? "opacity-100 will-change-[opacity]" : "pointer-events-none opacity-0"
         }`}
       />
 
@@ -104,7 +113,9 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
         aria-label="Menu de navegação"
         inert={!open}
         onKeyDown={trapTab}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface transition-transform duration-250 ease-[var(--ease-out)] ${
+        // Anima só o translate. will-change fixo: o painel é estreito (288 px),
+        // então manter a camada pronta custa pouco e evita o tranco do 1º quadro.
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface transition-transform duration-250 ease-[var(--ease-out)] will-change-transform ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
