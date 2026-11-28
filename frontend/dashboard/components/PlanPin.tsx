@@ -21,7 +21,8 @@ export type PinActions = {
   pointerUp: (client: Client) => void;
   pointerCancel: () => void;
   keyDown: (event: KeyboardEvent<HTMLButtonElement>, client: Client) => void;
-  lock: (clientId: string) => void;
+  /** Clique no cadeado. fromKeyboard: Enter/Espaço (não houve arraste). */
+  lock: (client: Client, fromKeyboard: boolean) => void;
 };
 
 type PlanPinProps = {
@@ -80,12 +81,15 @@ function PlanPin({
   actions,
 }: PlanPinProps) {
   const draggable = editMode && !client.locked;
+  const lockLabel = `${client.locked ? "Destravar" : "Travar"} posição de ${client.name}`;
 
   return (
+    // Contêiner relativo (já é absolute): o card e o cadeado são IRMÃOS, sem
+    // botão dentro de botão. O cadeado fica por cima do card, à direita.
     <div
       ref={measureRef}
       style={{ left: `${x}%`, top: `${y}%`, width: PIN_WIDTH }}
-      className={`absolute flex max-w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col ${
+      className={`absolute max-w-[40%] -translate-x-1/2 -translate-y-1/2 ${
         dragging ? "z-10" : ""
       }`}
     >
@@ -100,13 +104,12 @@ function PlanPin({
         aria-haspopup={editMode ? undefined : "dialog"}
         aria-label={pinLabel(client, catalog, inFocus, number)}
         // Anima só translate (subir 2 px) e a cor da borda; a sombra fixa não
-        // anima. No modo de edição a trava fica colada embaixo e o pin não sobe.
+        // anima. No modo de edição o pin não sobe (o cadeado por cima ficaria
+        // desalinhado) e pr-9 reserva o lugar do cadeado (o nome trunca antes).
         className={`group relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-card px-3 text-left shadow-md shadow-black/40 transition-[translate,border-color] duration-150 ease-[var(--ease-out)] hover:border-accent focus-visible:border-accent ${
           inFocus || dragging ? "border-accent" : "border-border"
         } ${
-          editMode
-            ? "rounded-b-none"
-            : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
+          editMode ? "pr-9" : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
         } ${draggable ? "cursor-grab touch-none select-none" : ""}`}
       >
         {/* Brilho roxo: a sombra já vem pronta e só a opacidade anima (barato,
@@ -145,22 +148,34 @@ function PlanPin({
       </button>
 
       {editMode && (
+        // Cadeado (24x24, ícone de 14 px). Apertar aqui também começa o
+        // arraste do pin, como em qualquer ponto do card; só conta como
+        // clique se o ponteiro não andou além do limite de arraste (quem
+        // decide é actions.lock). aria-disabled em vez de disabled: botão
+        // desabilitado não recebe os eventos de ponteiro do arraste.
         <button
           type="button"
-          onClick={() => actions.lock(client.id)}
-          disabled={busy}
-          className="interactive flex min-h-11 w-full items-center gap-1.5 rounded-b-md border border-t-0 border-border bg-card px-3 text-left text-xs hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!busy) actions.lock(client, e.detail === 0);
+          }}
+          onPointerDown={(e) => actions.pointerDown(e, client)}
+          onPointerMove={(e) => actions.pointerMove(e, client)}
+          onPointerUp={() => actions.pointerUp(client)}
+          onPointerCancel={actions.pointerCancel}
+          aria-label={lockLabel}
+          aria-pressed={client.locked}
+          aria-disabled={busy || undefined}
+          title={lockLabel}
+          className={`absolute top-1/2 right-2 flex size-6 -translate-y-1/2 touch-none items-center justify-center rounded transition-colors duration-150 select-none hover:text-accent-light aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
+            client.locked ? "text-foreground" : "text-muted"
+          }`}
         >
           {client.locked ? (
-            <Lock aria-hidden="true" className="h-3.5 w-3.5 text-accent-light" />
+            <Lock aria-hidden="true" className="size-3.5" />
           ) : (
-            <LockOpen aria-hidden="true" className="h-3.5 w-3.5 text-muted" />
+            <LockOpen aria-hidden="true" className="size-3.5" />
           )}
-          {client.locked ? "Travada" : "Livre"}
-          <span className="sr-only">
-            {" "}
-            — {client.locked ? "destravar" : "travar"} posição de {client.name}
-          </span>
         </button>
       )}
     </div>

@@ -19,7 +19,7 @@ import ZoomControls from "./ZoomControls";
 
 const KEY_STEP = 2; // % por seta; com Shift anda 10
 const LOCKED_MESSAGE =
-  "Esta tela está travada. Use o botão de trava no card para destravar.";
+  "Esta tela está travada. Use o cadeado no card para destravar.";
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -78,8 +78,8 @@ export default function FloorPlan({
   const lockTarget = clients.find((c) => c.id === lockTargetId);
 
   // --- limites: o pin inteiro dentro da planta ---
-  // Todos os pins têm o mesmo tamanho (mesma largura e altura; no modo de
-  // edição, todos ganham a linha da trava). Por isso basta medir o primeiro.
+  // Todos os pins têm o mesmo tamanho (mesma largura e altura; o cadeado do
+  // modo de edição fica dentro do card). Por isso basta medir o primeiro.
   const [planSize, setPlanSize] = useState<Size | null>(null);
   const [pinSize, setPinSize] = useState<Size | null>(null);
   const [firstPin, setFirstPin] = useState<HTMLDivElement | null>(null);
@@ -97,7 +97,7 @@ export default function FloorPlan({
     return () => observer.disconnect();
   }, []);
 
-  // O pin muda com a janela (largura em clamp) e com o modo de edição (trava).
+  // O pin muda com a janela (largura em clamp).
   useEffect(() => {
     if (!firstPin) return;
     const observer = new ResizeObserver(() =>
@@ -216,11 +216,18 @@ export default function FloorPlan({
     board.move(client.id, round(next.x), round(next.y));
   }
 
+  // Cadeado: abre a confirmação (LockModal), como o botão de trava antigo.
+  // Se o toque virou arraste (do pin, ou andou mais que o limite de 5 px do
+  // zoom), não conta como clique. Pelo teclado não há arraste.
+  function handleLock(client: Client, fromKeyboard: boolean) {
+    if (!fromKeyboard && (suppressClick.current || zoom.wasDrag())) return;
+    setLockTargetId(client.id);
+  }
+
   // Ações dos pins com identidade ESTÁVEL (o mesmo objeto a cada render), para
   // o memo do PlanPin funcionar. Cada uma chama a versão mais recente da
   // função (guardada no ref logo após cada render), então nada fica velho.
-  // (setLockTargetId já é estável por natureza, então vai direto.)
-  const latest = useRef<Omit<PinActions, "lock"> | null>(null);
+  const latest = useRef<PinActions | null>(null);
   useLayoutEffect(() => {
     latest.current = {
       select: handleSelect,
@@ -229,6 +236,7 @@ export default function FloorPlan({
       pointerUp: handlePointerUp,
       pointerCancel: handlePointerCancel,
       keyDown: handleKeyDown,
+      lock: handleLock,
     };
   });
   const pinActions = useMemo<PinActions>(
@@ -239,7 +247,7 @@ export default function FloorPlan({
       pointerUp: (client) => latest.current?.pointerUp(client),
       pointerCancel: () => latest.current?.pointerCancel(),
       keyDown: (event, client) => latest.current?.keyDown(event, client),
-      lock: setLockTargetId,
+      lock: (client, fromKeyboard) => latest.current?.lock(client, fromKeyboard),
     }),
     [],
   );
@@ -383,7 +391,7 @@ export default function FloorPlan({
                   inFocus={focus?.clientId === client.id}
                   number={board.numbers?.[client.id]}
                   busy={board.busyId === client.id}
-                  // O primeiro pin é medido (com a trava, no modo de edição).
+                  // O primeiro pin é medido (vale para todos).
                   measureRef={index === 0 ? setFirstPin : undefined}
                   actions={pinActions}
                 />
