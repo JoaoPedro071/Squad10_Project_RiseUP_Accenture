@@ -4,6 +4,7 @@ import { Check, Lock, LockOpen, Monitor, Move, TriangleAlert } from "lucide-reac
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useBoard } from "@/hooks/useBoard";
+import { usePlanZoom } from "@/hooks/usePlanZoom";
 import { contentLabel } from "@/lib/content";
 import type { Catalog } from "@/lib/content";
 import { clampPosition, FALLBACK_LIMITS, limits } from "@/lib/planBounds";
@@ -17,6 +18,7 @@ import FocusModal from "./FocusModal";
 import LockModal from "./LockModal";
 import ScreenModal from "./ScreenModal";
 import StatusDot from "./StatusDot";
+import ZoomControls from "./ZoomControls";
 
 const KEY_STEP = 2; // % por seta; com Shift anda 10
 const LOCKED_MESSAGE =
@@ -80,7 +82,10 @@ export default function FloorPlan({
   const board = useBoard(initialClients, initialFocus);
   const { clients, focus } = board;
 
+  // planRef = a "janela" da planta (com borda, overflow-hidden);
+  // stageRef = o "palco" dentro dela, que recebe o zoom e onde ficam os pins.
   const planRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   // Evita abrir o modal quando o clique vem de soltar um arrasto.
   const suppressClick = useRef(false);
   // Toque em tela travada: avisa se a pessoa tentar arrastar.
@@ -129,9 +134,16 @@ export default function FloorPlan({
     return () => observer.disconnect();
   }, [firstPin]);
 
-  // Sem medida ainda: usa a reserva de antes (5 a 95%).
+  // Sem medida ainda: usa a reserva de antes (5 a 95%). Os limites são
+  // calculados SEM zoom (palco e pin crescem juntos), então valem com zoom.
   const bounds =
     planSize && pinSize ? limits(planSize, pinSize) : FALLBACK_LIMITS;
+
+  // Zoom: a pinça cancela o arraste de um pin que tenha começado.
+  const zoom = usePlanZoom(planRef, planSize, () => {
+    pressed.current = null;
+    setDrag(null);
+  });
 
   // Onde o pin aparece: durante o arraste, a posição do arraste; senão, a
   // salva "puxada" para dentro (só na tela; nada é salvo sem a pessoa mover).
@@ -140,8 +152,9 @@ export default function FloorPlan({
   }
 
   function handleSelect(client: Client) {
-    // No modo edição o clique não abre o modal.
-    if (editMode || suppressClick.current) return;
+    // No modo edição o clique não abre o modal. Depois de arrastar a vista
+    // ou de uma pinça (andou mais de 5 px), também não.
+    if (editMode || suppressClick.current || zoom.wasDrag()) return;
     setSelectedId(client.id);
   }
 
@@ -173,7 +186,8 @@ export default function FloorPlan({
     }
 
     if (drag?.id !== client.id) return;
-    const rect = planRef.current?.getBoundingClientRect();
+    // O retângulo do PALCO já inclui o zoom e o deslocamento.
+    const rect = stageRef.current?.getBoundingClientRect();
     if (!rect) return;
     const position = clampPosition(
       ((event.clientX - rect.left) / rect.width) * 100,
@@ -282,120 +296,144 @@ export default function FloorPlan({
         </p>
       )}
 
+      {/* Janela da planta (overflow-hidden): roda, pinça, arrastar e teclas
+          + − 0 (hooks/usePlanZoom). touch-none: os gestos de toque ficam com a planta. */}
       <div
         ref={planRef}
         role="group"
         aria-label="Planta do escritório"
-        className={`relative min-h-72 w-full flex-1 rounded-lg border ${
+        {...zoom.handlers}
+        className={`relative min-h-72 w-full flex-1 touch-none overflow-hidden rounded-lg border ${
           editMode
             ? "border-dashed border-accent-light/60 bg-accent/5"
             : "border-border bg-surface"
-        }`}
+        } ${zoom.view.scale > 1 ? (zoom.panning ? "cursor-grabbing" : "cursor-grab") : ""}`}
       >
-        {clients.map((client, index) => {
-          const position = positionOf(client);
-          const draggable = editMode && !client.locked;
-          const dragging = drag?.id === client.id;
-          const number = board.numbers?.[client.id];
-          const inFocus = focus?.clientId === client.id;
-          const catalog = { experiences, images };
+        {/* Palco: mesmo tamanho da janela; os pins ficam em % dele e crescem com o zoom. */}
+        <div
+          ref={stageRef}
+          data-plan-stage
+          style={{
+            transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})`,
+          }}
+          className={`absolute inset-0 origin-top-left ${
+            zoom.animate ? "transition-transform duration-250 ease-[var(--ease-out)]" : ""
+          }`}
+        >
+          {clients.map((client, index) => {
+            const position = positionOf(client);
+            const draggable = editMode && !client.locked;
+            const dragging = drag?.id === client.id;
+            const number = board.numbers?.[client.id];
+            const inFocus = focus?.clientId === client.id;
+            const catalog = { experiences, images };
 
-          return (
-            <div
-              key={client.id}
-              // O primeiro pin é medido (com a trava, no modo de edição).
-              ref={index === 0 ? setFirstPin : undefined}
-              style={{
-                left: `${position.x}%`,
-                top: `${position.y}%`,
-                width: PIN_WIDTH,
-              }}
-              className={`absolute flex max-w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col ${
-                dragging ? "z-10" : ""
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => handleSelect(client)}
-                onPointerDown={(e) => handlePointerDown(e, client)}
-                onPointerMove={(e) => handlePointerMove(e, client)}
-                onPointerUp={() => handlePointerUp(client)}
-                onPointerCancel={handlePointerCancel}
-                onKeyDown={(e) => handleKeyDown(e, client)}
-                aria-haspopup={editMode ? undefined : "dialog"}
-                aria-label={pinLabel(client, catalog, inFocus, number)}
-                // Transição própria: "interactive" não anima o translate (subir 2 px).
-                // No modo de edição a trava fica colada embaixo e o pin não sobe.
-                className={`relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-card px-3 text-left transition-[translate,border-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:border-accent hover:shadow-lg hover:shadow-accent/30 focus-visible:border-accent focus-visible:shadow-lg focus-visible:shadow-accent/30 ${
-                  inFocus || dragging ? "border-accent" : "border-border"
-                } ${
-                  dragging ? "shadow-lg shadow-accent/30" : "shadow-md shadow-black/40"
-                } ${
-                  editMode
-                    ? "rounded-b-none"
-                    : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
-                } ${draggable ? "cursor-grab touch-none select-none" : ""}`}
+            return (
+              <div
+                key={client.id}
+                // O primeiro pin é medido (com a trava, no modo de edição).
+                ref={index === 0 ? setFirstPin : undefined}
+                style={{
+                  left: `${position.x}%`,
+                  top: `${position.y}%`,
+                  width: PIN_WIDTH,
+                }}
+                className={`absolute flex max-w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col ${
+                  dragging ? "z-10" : ""
+                }`}
               >
-                <StatusDot status={client.status} pulse />
-                <Monitor
-                  aria-hidden="true"
-                  strokeWidth={1.5}
-                  className="h-[22px] w-[22px] shrink-0 text-foreground"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm leading-tight font-bold">
-                    {client.name}
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted">
-                    {pinSubtitle(client, catalog)}
-                  </span>
-                </span>
-                {client.orientationMismatch && (
-                  <TriangleAlert
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5 shrink-0 text-status-error"
-                  />
-                )}
-                {number !== undefined && (
-                  // Modo de identificação (o número também está no aria-label).
-                  <span
-                    aria-hidden="true"
-                    className="absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white"
-                  >
-                    {number}
-                  </span>
-                )}
-              </button>
-
-              {editMode && (
                 <button
                   type="button"
-                  onClick={() => setLockTargetId(client.id)}
-                  disabled={board.busyId === client.id}
-                  className="interactive flex min-h-11 w-full items-center gap-1.5 rounded-b-md border border-t-0 border-border bg-card px-3 text-left text-xs hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => handleSelect(client)}
+                  onPointerDown={(e) => handlePointerDown(e, client)}
+                  onPointerMove={(e) => handlePointerMove(e, client)}
+                  onPointerUp={() => handlePointerUp(client)}
+                  onPointerCancel={handlePointerCancel}
+                  onKeyDown={(e) => handleKeyDown(e, client)}
+                  aria-haspopup={editMode ? undefined : "dialog"}
+                  aria-label={pinLabel(client, catalog, inFocus, number)}
+                  // Transição própria: "interactive" não anima o translate (subir 2 px).
+                  // No modo de edição a trava fica colada embaixo e o pin não sobe.
+                  className={`relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-card px-3 text-left transition-[translate,border-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:border-accent hover:shadow-lg hover:shadow-accent/30 focus-visible:border-accent focus-visible:shadow-lg focus-visible:shadow-accent/30 ${
+                    inFocus || dragging ? "border-accent" : "border-border"
+                  } ${
+                    dragging ? "shadow-lg shadow-accent/30" : "shadow-md shadow-black/40"
+                  } ${
+                    editMode
+                      ? "rounded-b-none"
+                      : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
+                  } ${draggable ? "cursor-grab touch-none select-none" : ""}`}
                 >
-                  {client.locked ? (
-                    <Lock
+                  <StatusDot status={client.status} pulse />
+                  <Monitor
+                    aria-hidden="true"
+                    strokeWidth={1.5}
+                    className="h-[22px] w-[22px] shrink-0 text-foreground"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm leading-tight font-bold">
+                      {client.name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-muted">
+                      {pinSubtitle(client, catalog)}
+                    </span>
+                  </span>
+                  {client.orientationMismatch && (
+                    <TriangleAlert
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 text-accent-light"
-                    />
-                  ) : (
-                    <LockOpen
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 text-muted"
+                      className="h-3.5 w-3.5 shrink-0 text-status-error"
                     />
                   )}
-                  {client.locked ? "Travada" : "Livre"}
-                  <span className="sr-only">
-                    {" "}
-                    — {client.locked ? "destravar" : "travar"} posição de{" "}
-                    {client.name}
-                  </span>
+                  {number !== undefined && (
+                    // Modo de identificação (o número também está no aria-label).
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white"
+                    >
+                      {number}
+                    </span>
+                  )}
                 </button>
-              )}
-            </div>
-          );
-        })}
+
+                {editMode && (
+                  <button
+                    type="button"
+                    onClick={() => setLockTargetId(client.id)}
+                    disabled={board.busyId === client.id}
+                    className="interactive flex min-h-11 w-full items-center gap-1.5 rounded-b-md border border-t-0 border-border bg-card px-3 text-left text-xs hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {client.locked ? (
+                      <Lock
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 text-accent-light"
+                      />
+                    ) : (
+                      <LockOpen
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 text-muted"
+                      />
+                    )}
+                    {client.locked ? "Travada" : "Livre"}
+                    <span className="sr-only">
+                      {" "}
+                      — {client.locked ? "destravar" : "travar"} posição de{" "}
+                      {client.name}
+                    </span>
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <ZoomControls
+          scale={zoom.view.scale}
+          canZoomIn={zoom.canZoomIn}
+          canZoomOut={zoom.canZoomOut}
+          onZoomIn={zoom.zoomIn}
+          onZoomOut={zoom.zoomOut}
+          onReset={zoom.reset}
+        />
       </div>
 
       {selected && (

@@ -28,6 +28,43 @@ export function limits(plan: Size, pin: Size, margin = PIN_MARGIN): Limits {
   return { minX, maxX, minY, maxY };
 }
 
+// --- zoom da planta ---
+// O palco (onde ficam os pins) recebe translate(x, y) scale(scale), com
+// origem no canto superior esquerdo. Os limites dos pins acima continuam no
+// tamanho SEM zoom: palco e pin crescem juntos.
+
+export type View = { scale: number; x: number; y: number };
+
+export const MIN_SCALE = 1;
+export const MAX_SCALE = 3;
+export const DEFAULT_VIEW: View = { scale: 1, x: 0, y: 0 };
+
+export function clampScale(scale: number): number {
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+}
+
+/** Deslocamento sem espaço vazio fora da planta: x entre (w − w·s) e 0. */
+export function clampView(view: View, size: Size): View {
+  const scale = clampScale(view.scale);
+  const minX = size.width - size.width * scale;
+  const minY = size.height - size.height * scale;
+  return {
+    scale,
+    x: Math.min(0, Math.max(minX, view.x)),
+    y: Math.min(0, Math.max(minY, view.y)),
+  };
+}
+
+/** Muda a escala mantendo parado o ponto (px, py) da janela (cursor, centro
+ * ou meio da pinça), em px a partir do canto da janela. */
+export function zoomAt(view: View, scale: number, px: number, py: number, size: Size): View {
+  const next = clampScale(scale);
+  // Ponto do palco (sem zoom) que está debaixo de (px, py).
+  const cx = (px - view.x) / view.scale;
+  const cy = (py - view.y) / view.scale;
+  return clampView({ scale: next, x: px - cx * next, y: py - cy * next }, size);
+}
+
 /** Traz a posição para dentro dos limites. */
 export function clampPosition(x: number, y: number, bounds: Limits): Position {
   return {
