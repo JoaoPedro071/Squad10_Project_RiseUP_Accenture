@@ -78,9 +78,10 @@ export default function ClientsBoard({
         />
       </section>
 
-      {/* Filtro de estado à esquerda; busca e "Nova tela" à direita. */}
+      {/* Busca e "Nova tela" numa linha; o filtro de estado (que já existia)
+          fica na linha de baixo, no lugar das abas. */}
       <ListToolbar
-        filters={
+        tabs={
           <div className="md:w-60">
             <label htmlFor="screen-status" className="sr-only">
               Filtrar por estado

@@ -34,7 +34,7 @@ export default function ExperienceList({
   return (
     <>
       <ListToolbar
-        filters={tabs}
+        tabs={tabs}
         search={
           <SearchField
             id="experience-search"
