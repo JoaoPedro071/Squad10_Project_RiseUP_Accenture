@@ -1,6 +1,5 @@
 "use client";
 
-import { Move, ScanEye } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useBoard } from "@/hooks/useBoard";
@@ -22,12 +21,6 @@ const LOCKED_MESSAGE =
   "Esta tela está travada. Use o cadeado no card para destravar.";
 
 const round = (value: number) => Math.round(value * 10) / 10;
-
-// Botão flutuante só com ícone (44 px). Fundo sólido, sem desfoque.
-const floatingButton =
-  "interactive flex h-11 w-11 items-center justify-center rounded-md border shadow-lg shadow-black/40";
-const floatingIdle = `${floatingButton} border-border bg-card text-foreground hover:border-accent-light/60 hover:text-accent-light`;
-const floatingActive = `${floatingButton} border-accent bg-accent text-white hover:bg-accent-hover`;
 
 const arrows: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -302,10 +295,11 @@ export default function FloorPlan({
         className="relative flex min-h-0 flex-1 items-center justify-center"
       >
         {/* Avisos flutuantes no topo, centralizados, sem empurrar a planta.
-            No celular ficam abaixo dos botões do canto; a partir de md, entre
-            as margens que deixam os botões livres. pointer-events-none no
-            contêiner: o espaço vazio entre os avisos não bloqueia a planta. */}
-        <div className="pointer-events-none absolute inset-x-3 top-16 z-20 flex flex-col items-center gap-2 md:inset-x-28 md:top-3">
+            O topo está livre (os botões ficam no canto inferior esquerdo),
+            então a margem é igual dos dois lados e eles ficam no centro.
+            pointer-events-none no contêiner: o espaço vazio entre os avisos
+            não bloqueia a planta. */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-col items-center gap-2">
           {focus && (
             <div className="pointer-events-auto w-full max-w-xl rounded-lg bg-surface shadow-lg shadow-black/40">
               <FocusBanner
@@ -339,31 +333,6 @@ export default function FloorPlan({
               posição é salva ao soltar. Monitores travados não se movem, e o menu
               de opções só abre depois de concluir a edição.
             </p>
-          )}
-        </div>
-
-        {/* Ações no canto superior direito, só ícone (aria-label + title). */}
-        <div className="absolute top-3 right-3 z-20 flex gap-2">
-          <button
-            type="button"
-            onClick={board.identify}
-            aria-label="Identificar telas"
-            title="Identificar telas"
-            className={floatingIdle}
-          >
-            <ScanEye aria-hidden="true" className="h-5 w-5" />
-          </button>
-          {canEditPositions && (
-            <button
-              type="button"
-              onClick={() => setEditMode((current) => !current)}
-              aria-pressed={editMode}
-              aria-label="Editar posições"
-              title={editMode ? "Concluir edição de posições" : "Editar posições"}
-              className={editMode ? floatingActive : floatingIdle}
-            >
-              <Move aria-hidden="true" className="h-5 w-5" />
-            </button>
           )}
         </div>
 
@@ -428,6 +397,11 @@ export default function FloorPlan({
           onZoomIn={zoom.zoomIn}
           onZoomOut={zoom.zoomOut}
           onReset={zoom.reset}
+          onIdentify={board.identify}
+          editMode={editMode}
+          onToggleEdit={
+            canEditPositions ? () => setEditMode((current) => !current) : undefined
+          }
         />
       </div>
 
