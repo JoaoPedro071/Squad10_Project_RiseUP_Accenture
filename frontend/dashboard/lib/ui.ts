@@ -17,8 +17,10 @@ export const ui = {
   /** Ação principal da tela (uma por área). */
   buttonPrimary: `${buttonBase} ${primaryColors}`,
   /** Botão de criar da linha de ferramentas: 44 px de altura (igual à busca).
-   * No celular é um quadrado só com o "+"; a partir de sm mostra o texto. */
-  buttonCreate: `interactive inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md text-sm font-bold whitespace-nowrap sm:w-auto sm:px-4 ${primaryColors}`,
+   * No celular é um quadrado só com o "+"; a partir de sm mostra o texto,
+   * com a MESMA largura em todas as páginas (208 px: cabe "Nova experiência"
+   * com folga), conteúdo centralizado. */
+  buttonCreate: `interactive inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md text-sm font-bold whitespace-nowrap sm:w-52 ${primaryColors}`,
   /** Ações secundárias (Cancelar, Editar...). */
   buttonSecondary: `${buttonBase} border border-border bg-card text-foreground hover:border-accent-light/60 hover:bg-accent/10`,
   /** Ações discretas em barras e menus. */
