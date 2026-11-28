@@ -93,7 +93,7 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
 
   return (
     <>
-      {/* Camada escura: clicar nela fecha. Sem desfoque (o backdrop-filter
+      {/* Camada escura: clicar nela fecha. Sem desfoque de fundo (ele
           recalcula o desfoque da tela inteira a cada quadro). Anima só a
           opacidade; will-change só enquanto aberta, para não manter uma camada
           do tamanho da tela à toa (ao fechar, a transição já em curso segue). */}

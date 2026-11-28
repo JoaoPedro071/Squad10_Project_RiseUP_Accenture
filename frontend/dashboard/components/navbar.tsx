@@ -2,19 +2,22 @@
 
 import { Menu } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
-import { ui } from "@/lib/ui";
 import type { User } from "@/types/api";
 import BrandMark from "./BrandMark";
 import NavDrawer from "./NavDrawer";
+import StatusLegend from "./StatusLegend";
 
 const DRAWER_ID = "nav-drawer";
 
-// Cabeçalho: botão de menu (abre o menu lateral) e logo, em todas as larguras.
-// Sem usuário (página de login), mostra só o logo.
+// Cabeçalho: botão de menu (abre o menu lateral) e logo, colados à esquerda,
+// em todas as larguras. Na planta (/), a legenda dos estados fica à direita
+// (a partir de md). Sem usuário (página de login), mostra só o logo.
 export default function Navbar({ user }: { user: User | null }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLButtonElement>(null);
+  const onPlan = usePathname() === "/";
 
   // Ao fechar (X, Esc, camada escura ou link), o foco volta ao botão de menu.
   const closeMenu = useCallback(() => {
@@ -23,9 +26,10 @@ export default function Navbar({ user }: { user: User | null }) {
   }, []);
 
   return (
-    // O fundo ocupa a largura toda; o conteúdo fica na coluna das páginas.
+    // Largura toda, sem a coluna centralizada: só a margem lateral pequena
+    // (a mesma da área da planta, então o logo alinha com a borda dela).
     <header className="border-b border-border bg-surface">
-      <div className={`${ui.container} flex h-16 items-center gap-2`}>
+      <div className="flex h-16 items-center gap-2 px-3 md:px-4">
         {user ? (
           <>
             <button
@@ -42,6 +46,13 @@ export default function Navbar({ user }: { user: User | null }) {
             <Link href="/" className="rounded-md" aria-label="Experience Manager, ir para a planta">
               <BrandMark />
             </Link>
+            {onPlan && (
+              // Some no celular (não cabe ao lado do logo); o estado de cada
+              // tela continua no texto do pin.
+              <div className="ml-auto hidden md:block">
+                <StatusLegend />
+              </div>
+            )}
           </>
         ) : (
           // Na tela de login, o logo não é link (evita o Next pré-carregar a

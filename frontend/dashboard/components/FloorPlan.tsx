@@ -1,18 +1,17 @@
 "use client";
 
-import { Check, Move } from "lucide-react";
+import { Move, ScanEye } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useBoard } from "@/hooks/useBoard";
 import { usePlanZoom } from "@/hooks/usePlanZoom";
 import { clampPosition, FALLBACK_LIMITS, limits } from "@/lib/planBounds";
 import type { Size } from "@/lib/planBounds";
-import { ui } from "@/lib/ui";
 import type { Client, Experience, FocusState, Image } from "@/types/api";
-import BoardToolbar from "./BoardToolbar";
 import FocusBanner from "./FocusBanner";
 import FocusModal from "./FocusModal";
 import LockModal from "./LockModal";
+import Notice from "./Notice";
 import PlanPin from "./PlanPin";
 import type { PinActions } from "./PlanPin";
 import ScreenModal from "./ScreenModal";
@@ -23,6 +22,12 @@ const LOCKED_MESSAGE =
   "Esta tela está travada. Use o botão de trava no card para destravar.";
 
 const round = (value: number) => Math.round(value * 10) / 10;
+
+// Botão flutuante só com ícone (44 px). Fundo sólido, sem desfoque.
+const floatingButton =
+  "interactive flex h-11 w-11 items-center justify-center rounded-md border shadow-lg shadow-black/40";
+const floatingIdle = `${floatingButton} border-border bg-card text-foreground hover:border-accent-light/60 hover:text-accent-light`;
+const floatingActive = `${floatingButton} border-accent bg-accent text-white hover:bg-accent-hover`;
 
 const arrows: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -253,94 +258,138 @@ export default function FloorPlan({
     if (target) board.lock(target.id, !target.locked);
   }
 
+  // As teclas + − 0 valem em toda a área (planta e botões flutuantes); os
+  // gestos de ponteiro, só na janela da planta.
+  const { onKeyDown: onZoomKey, ...pointerHandlers } = zoom.handlers;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {focus && (
-        <FocusBanner
-          focus={focus}
-          clients={clients}
-          busy={board.focusBusy}
-          onExit={board.exitFocus}
-        />
-      )}
-
-      <BoardToolbar
-        message={board.message}
-        live={board.live}
-        onIdentify={board.identify}
+      {/* Área da planta: toda a altura abaixo do cabeçalho. container-type: size
+          deixa a planta usar as medidas da área (unidades cqw/cqh) no "contain".
+          Os controles ficam por cima, FORA do palco (não crescem com o zoom). */}
+      <div
+        onKeyDown={onZoomKey}
+        style={{ containerType: "size" }}
+        className="relative flex min-h-0 flex-1 items-center justify-center"
       >
-        {canEditPositions && (
+        {/* Avisos flutuantes no topo, centralizados, sem empurrar a planta.
+            No celular ficam abaixo dos botões do canto; a partir de md, entre
+            as margens que deixam os botões livres. pointer-events-none no
+            contêiner: o espaço vazio entre os avisos não bloqueia a planta. */}
+        <div className="pointer-events-none absolute inset-x-3 top-16 z-20 flex flex-col items-center gap-2 md:inset-x-28 md:top-3">
+          {focus && (
+            <div className="pointer-events-auto w-full max-w-xl rounded-lg bg-surface shadow-lg shadow-black/40">
+              <FocusBanner
+                focus={focus}
+                clients={clients}
+                busy={board.focusBusy}
+                onExit={board.exitFocus}
+                className="p-3"
+              />
+            </div>
+          )}
+          {!board.live && (
+            <div className="pointer-events-auto max-w-full rounded-md bg-surface shadow-lg shadow-black/40">
+              <Notice variant="warning">
+                Sem conexão em tempo real. Tentando reconectar...
+              </Notice>
+            </div>
+          )}
+          {/* Sempre no HTML (o leitor de tela anuncia quando a mensagem
+              aparece); vazia, sr-only a esconde e ela não ocupa espaço. */}
+          <p
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto max-w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-accent-soft shadow-lg shadow-black/40 empty:sr-only"
+          >
+            {board.message}
+          </p>
+          {editMode && (
+            <p className="pointer-events-auto max-w-xl rounded-md border border-border bg-card px-3 py-2 text-xs text-muted shadow-lg shadow-black/40">
+              Arraste os monitores ou use as setas do teclado (Shift anda mais). A
+              posição é salva ao soltar. Monitores travados não se movem, e o menu
+              de opções só abre depois de concluir a edição.
+            </p>
+          )}
+        </div>
+
+        {/* Ações no canto superior direito, só ícone (aria-label + title). */}
+        <div className="absolute top-3 right-3 z-20 flex gap-2">
           <button
             type="button"
-            onClick={() => setEditMode((current) => !current)}
-            aria-pressed={editMode}
-            className={editMode ? ui.buttonPrimary : ui.buttonGhost}
+            onClick={board.identify}
+            aria-label="Identificar telas"
+            title="Identificar telas"
+            className={floatingIdle}
           >
-            {editMode ? (
-              <Check aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <Move aria-hidden="true" className="h-4 w-4" />
-            )}
-            {editMode ? "Concluir edição" : "Editar posições"}
+            <ScanEye aria-hidden="true" className="h-5 w-5" />
           </button>
-        )}
-      </BoardToolbar>
+          {canEditPositions && (
+            <button
+              type="button"
+              onClick={() => setEditMode((current) => !current)}
+              aria-pressed={editMode}
+              aria-label="Editar posições"
+              title={editMode ? "Concluir edição de posições" : "Editar posições"}
+              className={editMode ? floatingActive : floatingIdle}
+            >
+              <Move aria-hidden="true" className="h-5 w-5" />
+            </button>
+          )}
+        </div>
 
-      {editMode && (
-        <p className="mb-2 text-xs text-muted">
-          Arraste os monitores ou use as setas do teclado (Shift anda mais). A
-          posição é salva ao soltar. Monitores travados não se movem, e o menu
-          de opções só abre depois de concluir a edição.
-        </p>
-      )}
-
-      {/* Janela da planta (overflow-hidden): roda, pinça, arrastar e teclas
-          + − 0 (hooks/usePlanZoom). touch-none: os gestos de toque ficam com a planta. */}
-      <div
-        ref={planRef}
-        role="group"
-        aria-label="Planta do escritório"
-        {...zoom.handlers}
-        className={`relative min-h-72 w-full flex-1 touch-none overflow-hidden rounded-lg border ${
-          editMode
-            ? "border-dashed border-accent-light/60 bg-accent/5"
-            : "border-border bg-surface"
-        } ${zoom.view.scale > 1 ? (zoom.panning ? "cursor-grabbing" : "cursor-grab") : ""}`}
-      >
-        {/* Palco: mesmo tamanho da janela; os pins ficam em % dele e crescem com o
-            zoom. Anima só transform. will-change só durante gestos: parado, a
-            camada é redesenhada nítida na escala atual (com will-change fixo
-            o navegador reaproveitaria a imagem ampliada, que fica borrada). */}
+        {/* Janela da planta (overflow-hidden): roda, pinça, arrastar e teclas
+            + − 0 (hooks/usePlanZoom). touch-none: os gestos de toque ficam com
+            a planta. No celular ocupa a área toda; a partir de md mantém a
+            proporção 16:9 e fica centralizada ("contain": o maior retângulo
+            16:9 que cabe na área). O ResizeObserver acima mede o novo tamanho,
+            então os limites dos pins e do zoom acompanham. */}
         <div
-          ref={stageRef}
-          data-plan-stage
-          style={{
-            transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})`,
-          }}
-          className={`absolute inset-0 origin-top-left ${
-            zoom.animate ? "transition-transform duration-250 ease-[var(--ease-out)]" : ""
-          } ${zoom.gesturing ? "will-change-transform" : ""}`}
+          ref={planRef}
+          role="group"
+          aria-label="Planta do escritório"
+          {...pointerHandlers}
+          className={`relative h-full w-full touch-none overflow-hidden rounded-lg border md:aspect-video md:h-auto md:w-[min(100cqw,calc(100cqh*16/9))] ${
+            editMode
+              ? "border-dashed border-accent-light/60 bg-accent/5"
+              : "border-border bg-surface"
+          } ${zoom.view.scale > 1 ? (zoom.panning ? "cursor-grabbing" : "cursor-grab") : ""}`}
         >
-          {clients.map((client, index) => {
-            const position = positionOf(client);
-            return (
-              <PlanPin
-                key={client.id}
-                client={client}
-                x={position.x}
-                y={position.y}
-                catalog={catalog}
-                editMode={editMode}
-                dragging={drag?.id === client.id}
-                inFocus={focus?.clientId === client.id}
-                number={board.numbers?.[client.id]}
-                busy={board.busyId === client.id}
-                // O primeiro pin é medido (com a trava, no modo de edição).
-                measureRef={index === 0 ? setFirstPin : undefined}
-                actions={pinActions}
-              />
-            );
-          })}
+          {/* Palco: mesmo tamanho da janela; os pins ficam em % dele e crescem com o
+              zoom. Anima só transform. will-change só durante gestos: parado, a
+              camada é redesenhada nítida na escala atual (com will-change fixo
+              o navegador reaproveitaria a imagem ampliada, que fica borrada). */}
+          <div
+            ref={stageRef}
+            data-plan-stage
+            style={{
+              transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})`,
+            }}
+            className={`absolute inset-0 origin-top-left ${
+              zoom.animate ? "transition-transform duration-250 ease-[var(--ease-out)]" : ""
+            } ${zoom.gesturing ? "will-change-transform" : ""}`}
+          >
+            {clients.map((client, index) => {
+              const position = positionOf(client);
+              return (
+                <PlanPin
+                  key={client.id}
+                  client={client}
+                  x={position.x}
+                  y={position.y}
+                  catalog={catalog}
+                  editMode={editMode}
+                  dragging={drag?.id === client.id}
+                  inFocus={focus?.clientId === client.id}
+                  number={board.numbers?.[client.id]}
+                  busy={board.busyId === client.id}
+                  // O primeiro pin é medido (com a trava, no modo de edição).
+                  measureRef={index === 0 ? setFirstPin : undefined}
+                  actions={pinActions}
+                />
+              );
+            })}
+          </div>
         </div>
 
         <ZoomControls
@@ -353,6 +402,8 @@ export default function FloorPlan({
         />
       </div>
 
+      {/* Modais FORA da área: as teclas + − 0 da área não podem pegar o que
+          se digita neles. */}
       {selected && (
         <ScreenModal
           key={`screen-${selected.id}`}

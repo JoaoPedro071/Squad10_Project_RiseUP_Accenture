@@ -7,6 +7,7 @@ type FocusBannerProps = {
   clients: Client[];
   busy: boolean;
   onExit: () => void;
+  className?: string; // padrão: margem embaixo (página Telas)
 };
 
 export default function FocusBanner({
@@ -14,6 +15,7 @@ export default function FocusBanner({
   clients,
   busy,
   onExit,
+  className = "mb-4",
 }: FocusBannerProps) {
   const name =
     clients.find((c) => c.id === focus.clientId)?.name ?? focus.clientId;
@@ -21,7 +23,7 @@ export default function FocusBanner({
   return (
     <div
       role="status"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/60 bg-accent/15 p-4"
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/60 bg-accent/15 p-4 ${className}`}
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent text-white">
