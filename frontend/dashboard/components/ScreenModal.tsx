@@ -225,7 +225,11 @@ export default function ScreenModal({
         ref={dialogRef}
         onClose={onClose}
         aria-labelledby="screen-title"
-        className="relative m-auto max-h-[90vh] w-[94vw] max-w-4xl overflow-hidden rounded-lg border border-border bg-card p-0 text-foreground backdrop:bg-black/70"
+        // Tamanho FIXO (não muda com avisos, estado ou botões em tempo real).
+        // Celular: quase a tela toda. A partir de md: 56rem (o maior caso de
+        // antes) × até 44rem de altura, sem passar da janela. Os max-* também
+        // trocam o limite padrão do navegador para <dialog>.
+        className="relative m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-border bg-card p-0 text-foreground backdrop:bg-black/70 md:h-[min(44rem,calc(100dvh-2rem))] md:max-h-[calc(100dvh-2rem)] md:w-[56rem] md:max-w-[calc(100vw-2rem)]"
       >
         <button
           type="button"
@@ -236,10 +240,17 @@ export default function ScreenModal({
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
 
-        {/* No celular a janela inteira rola; no computador, só a coluna da direita. */}
-        <div className="flex max-h-[90vh] flex-col overflow-y-auto md:flex-row md:overflow-hidden">
-          {/* Esquerda: a tela e o que ela informou */}
-          <section className="flex shrink-0 flex-col gap-5 border-b border-border p-5 md:w-80 md:border-r md:border-b-0">
+        {/* Ocupa a altura toda do modal. Celular: uma coluna só, que rola por
+            dentro. Computador: cada coluna rola sozinha (min-h-0 +
+            overflow-y-auto). scroll-thin (globals.css): barra fina e escura,
+            só quando o conteúdo passa. */}
+        <div className="scroll-thin flex h-full flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+          {/* Esquerda: a tela e o que ela informou. Os botões ficam no fluxo
+              normal, empurrados para baixo (mt-auto) quando sobra espaço: um
+              aviso que aparece não os move enquanto couber; se não couber, a
+              coluna rola. Um rodapé fixo tiraria altura útil dos avisos.
+              gap-4 (16 px) entre seções: tudo cabe sem rolar em 1366x768. */}
+          <section className="scroll-thin flex shrink-0 flex-col gap-4 border-b border-border p-5 md:min-h-0 md:w-80 md:overflow-y-auto md:border-r md:border-b-0">
             <div className="flex items-center gap-3 pr-10 md:pr-0">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-accent/15 text-accent-light">
                 <Monitor aria-hidden="true" className="h-6 w-6" />
@@ -266,7 +277,7 @@ export default function ScreenModal({
 
             <div>
               <h3 className={sectionTitle}>Detalhes da tela</h3>
-              <dl className="space-y-2.5 text-sm">
+              <dl className="space-y-2 text-sm">
                 {details.map(({ icon: Icon, label, value, warn }) => (
                   <div key={label} className="flex items-center gap-3">
                     <Icon
@@ -289,14 +300,20 @@ export default function ScreenModal({
               <p className={ui.hint}>
                 Informado automaticamente pela máquina ligada à tela.
               </p>
-              {/* Um aviso por item atribuído com orientação diferente da
-                  tela (Notice de atenção = role="status"). Atualiza sozinho
-                  quando a tela gira (o estado chega pelo WebSocket). */}
-              {warnings.map((warning) => (
-                <Notice key={warning} variant="warning" className="mt-2">
-                  {warning}
+              {/* Um bloco de aviso (role="status") com uma linha por item
+                  atribuído com orientação diferente da tela e a dica uma
+                  vez só no fim. Atualiza sozinho quando a tela gira (o estado
+                  chega pelo WebSocket). */}
+              {warnings.length > 0 && (
+                <Notice variant="warning" className="mt-2">
+                  {warnings.map((warning) => (
+                    <p key={warning}>{warning}</p>
+                  ))}
+                  <p className="mt-1 text-xs text-foreground/80">
+                    Gire a tela na máquina ou escolha outro conteúdo.
+                  </p>
                 </Notice>
-              ))}
+              )}
             </div>
 
             {/* Ações: grade de colunas iguais (também no celular). Sem o
@@ -343,7 +360,7 @@ export default function ScreenModal({
             </div>
 
             {canManage && (
-              <div className="border-t border-border pt-4">
+              <div className="border-t border-border pt-3">
                 <h3 className={sectionTitle}>Gerenciar tela</h3>
                 <div className="grid grid-cols-3 gap-2">
                   {/* "Copiado" aparece no próprio botão (a coluna não muda de
@@ -407,7 +424,7 @@ export default function ScreenModal({
               cabeçalhos usam a largura toda e o "Remover …" alinha com a
               borda direita dos cards. No celular esta coluna fica embaixo da
               esquerda, longe do X. */}
-          <section className="min-h-0 flex-1 p-5 md:overflow-y-auto md:pt-16">
+          <section className="scroll-thin flex-none p-5 md:min-h-0 md:flex-1 md:overflow-y-auto md:pt-16">
             {pending && (
               <Notice variant="warning" className="mb-4">
                 <p>

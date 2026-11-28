@@ -115,6 +115,31 @@ body {
   }
 }
 
+/* Barra de rolagem fina e escura (áreas que rolam por dentro, ex.: modal da
+ * tela). Só aparece com overflow-y-auto quando o conteúdo passa. Firefox e
+ * Chrome/Edge novos usam scrollbar-width/color; os demais, ::-webkit-scrollbar. */
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgb(255 255 255 / 0.15);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgb(255 255 255 / 0.25);
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
 /* Quem prefere menos movimento: sem animações. */
 @media (prefers-reduced-motion: reduce) {
   *,
