@@ -24,9 +24,11 @@ import { CLIENT_APP_URL, playerUrl } from "@/lib/config";
 import { ApiError, deleteClient } from "@/services/api";
 import { contentLabel, pendingNote } from "@/lib/content";
 import {
+  formatResolution,
   isIncompatible,
   lastSeenText,
   orientationLabel,
+  orientationWarnings,
 } from "@/lib/orientation";
 import { ui } from "@/lib/ui";
 import type {
@@ -119,6 +121,10 @@ export default function ScreenModal({
   // Alternar entre imagem e experiência: só com as duas atribuídas.
   const canToggle = Boolean(currentExperience && currentImage);
   const toggleLabel = client.displayImg ? "Exibir a experiência" : "Exibir a imagem";
+  const warnings = orientationWarnings(client, {
+    experience: currentExperience,
+    image: currentImage,
+  });
 
   function choose(item: Item, update: ContentUpdate) {
     if (isIncompatible(client, item)) {
@@ -203,7 +209,9 @@ export default function ScreenModal({
     {
       icon: Maximize2,
       label: "Resolução",
-      value: client.reportedResolution ?? "Não informada",
+      value: client.reportedResolution
+        ? formatResolution(client.reportedResolution)
+        : "Não informada",
     },
     { icon: Clock, label: "Último contato", value: lastSeenText(client) },
   ];
@@ -281,12 +289,14 @@ export default function ScreenModal({
               <p className={ui.hint}>
                 Informado automaticamente pela máquina ligada à tela.
               </p>
-              {client.orientationMismatch && (
-                <Notice variant="warning" className="mt-2">
-                  A orientação da máquina não combina com o conteúdo exibido. Gire
-                  a tela na máquina ou escolha outro conteúdo.
+              {/* Um aviso por item atribuído com orientação diferente da
+                  tela (Notice de atenção = role="status"). Atualiza sozinho
+                  quando a tela gira (o estado chega pelo WebSocket). */}
+              {warnings.map((warning) => (
+                <Notice key={warning} variant="warning" className="mt-2">
+                  {warning}
                 </Notice>
-              )}
+              ))}
             </div>
 
             {/* Ações: grade de colunas iguais (também no celular). Sem o

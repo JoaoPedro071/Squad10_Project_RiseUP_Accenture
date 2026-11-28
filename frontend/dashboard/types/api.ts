@@ -35,8 +35,10 @@ export type Client = {
   currentExperienceId: string | null;
   imgId: string | null;
   displayImg: boolean; // true = exibe a imagem no lugar da experiência
-  reportedOrientation: Orientation | null; // informada pela própria tela
-  reportedResolution: string | null; // ex.: "1920x1080"
+  // Medidas pelo player (tamanho da tela × devicePixelRatio) e enviadas no
+  // sinal de vida; null até a tela se comunicar.
+  reportedOrientation: Orientation | null;
+  reportedResolution: string | null; // "LARGURAxALTURA", ex.: "1920x1080"
   lastSeenAt: string | null; // ISO 8601
   x: number; // posição na planta, em % da largura (0 a 100)
   y: number; // posição na planta, em % da altura (0 a 100)

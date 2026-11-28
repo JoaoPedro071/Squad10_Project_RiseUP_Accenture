@@ -380,7 +380,8 @@ def test_heartbeat_errors():
     for body in ({}, {"orientation": "deitada"}, {"orientation": 1}):
         r = heartbeat("cli-1", body)
         assert r.status_code == 422 and r.json() == {"error": "Orientação inválida"}
-    for res in ("grande", "1920 x 1080", 1920):
+    # Inteiros de 1 a 20000 em cada lado.
+    for res in ("grande", "1920 x 1080", 1920, "0x1080", "20001x1080", "-1x10"):
         r = heartbeat("cli-1", {"orientation": "landscape", "resolution": res})
         assert r.status_code == 422 and r.json() == {"error": "Resolução inválida"}
     r = heartbeat("xxx", {"orientation": "landscape"})

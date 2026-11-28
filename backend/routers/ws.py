@@ -1,6 +1,7 @@
 """Rotas WebSocket: tela (player) e dashboard."""
 
 import json
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
@@ -9,12 +10,13 @@ from starlette.websockets import WebSocketState
 from config import CORS_ORIGINS
 from dependencies import SESSION_COOKIE, socket_user
 from models.store import store
-from routers.clients import RESOLUTION
 from schemas.user import User
 from services.auth import token_hash
 from services.realtime import hub
+from services.validation import is_screen_orientation, parse_resolution
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def _allowed_origin(websocket: WebSocket) -> bool:
@@ -39,13 +41,20 @@ async def _messages(websocket: WebSocket):
 
 async def _heartbeat(client_id: str, message: dict) -> None:
     """{"type": "heartbeat", "orientation": "landscape", "resolution": "1920x1080"}
-    Mensagem com dados invalidos e ignorada."""
+
+    Orientacao invalida: a mensagem inteira e ignorada (e registrada no log),
+    sem derrubar a conexao. Resolucao invalida: so ela e ignorada (fica a
+    anterior), porque a mensagem tambem e o sinal de vida da tela. O
+    dashboard so e avisado se algo mudou (hub.heartbeat)."""
     orientation = message.get("orientation")
-    if orientation not in ("landscape", "portrait"):
+    if not is_screen_orientation(orientation):
+        logger.warning("Sinal de vida da tela %s ignorado: orientacao invalida %r",
+                       client_id, orientation)
         return
-    resolution = message.get("resolution")
-    if not isinstance(resolution, str) or not RESOLUTION.match(resolution):
-        resolution = None
+    raw = message.get("resolution")
+    resolution = parse_resolution(raw) if raw is not None else None
+    if raw is not None and resolution is None:
+        logger.warning("Tela %s enviou resolucao invalida %r (ignorada)", client_id, raw)
     await hub.heartbeat(client_id, orientation, resolution)
 
 
