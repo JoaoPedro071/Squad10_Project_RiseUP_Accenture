@@ -15,9 +15,9 @@ flowchart LR
     A -.->|"planejado"| G["Gemini Flash (IA)"]
 ```
 
-- **Dashboard:** com login e dois perfis (Coordenação e Apoio), o operador vê a planta do espaço, escolhe o que cada tela exibe (experiência, imagem ou stand-by), trava a posição e usa o Modo foco (uma tela apresenta e as outras ficam em pausa).
+- **Dashboard:** com login e dois perfis (Coordenação e Apoio), o operador navega pelo menu lateral (☰), vê a planta do espaço em tela cheia (com zoom), escolhe o que cada tela exibe (experiência, imagem ou stand-by), trava a posição e usa o Modo foco (uma tela apresenta e as outras ficam em pausa).
 - **API:** guarda o estado, valida cada ação e informa ao player o que exibir.
-- **Player:** página aberta em cada tela. Conectado à API por WebSocket: recebe na hora o que exibir, envia o sinal de vida com a orientação da máquina e confirma cada mudança.
+- **Player:** página aberta em cada tela. Conectado à API por WebSocket: recebe na hora o que exibir, envia o sinal de vida com a orientação e a resolução da tela (ao conectar, a cada 5 s e logo depois de girar) e confirma cada mudança.
 
 ## Estrutura do repositório
 
@@ -38,7 +38,7 @@ cd backend
 uv sync
 uv run python manage.py create-user --email voce@exemplo.com --name "Seu Nome" --role coordination
 uv run uvicorn main:app --reload --port 8000
-uv run pytest                    # 132 testes
+uv run pytest                    # 134 testes
 ```
 
 O `create-user` cria o seu usuário do dashboard (só na primeira vez). A senha é pedida no terminal.
@@ -60,6 +60,8 @@ cd frontend/client-app
 npm install
 npm run dev                      # http://localhost:3001/?client=cli-1
 ```
+
+Para testar a versão de produção: `npm run build` e depois `npm start` (dashboard na porta 3000, player na 3001).
 
 Os dois apps usam o backend em `http://localhost:8000`; suba-o primeiro. O dashboard pede login; o player não. Detalhes em [`frontend/dashboard/README.md`](frontend/dashboard/README.md) e [`frontend/client-app/README.md`](frontend/client-app/README.md).
 
@@ -104,7 +106,8 @@ Todas as rotas do dashboard exigem login; catálogo, stand-by, posições e cada
 - [x] Tempo real com WebSocket, confirmação de recebimento e modo de identificação
 - [x] Login no dashboard com perfis Coordenação e Apoio
 - [x] Marca Accenture no dashboard e no player (cores, Arial, ícones lucide, símbolo ">")
-- [x] Cadastro de telas e página Telas como no protótipo (métricas, busca e filtro)
+- [x] Cadastro de telas e página Telas como no protótipo (métricas e busca)
+- [x] Planta e menu como no protótipo: menu lateral, planta em tela cheia, pins com estado e cadeado, zoom, busca com botão de criar nas listas e orientação da tela atualizada na hora
 - [ ] Pareamento das telas (código e token por tela)
 - [ ] Planta real do espaço (aguardando o design)
 - [ ] Assistente de IA com confirmação do usuário

@@ -71,6 +71,25 @@
   --radius-lg: 8px;
 }
 
+/* Anel que pulsa em volta da bolinha de estado (StatusDot): Em uso mais
+ * lento, Erro mais rápido. Usado com motion-safe: (sem animação para quem
+ * prefere menos movimento). */
+@theme {
+  --animate-status-ring-slow: status-ring 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-status-ring-fast: status-ring 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+
+  @keyframes status-ring {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -93,6 +112,31 @@ body {
   transition-timing-function: var(--ease-out);
   &:active:not(:disabled) {
     scale: 0.97;
+  }
+}
+
+/* Barra de rolagem fina e escura (áreas que rolam por dentro, ex.: modal da
+ * tela). Só aparece com overflow-y-auto quando o conteúdo passa. Firefox e
+ * Chrome/Edge novos usam scrollbar-width/color; os demais, ::-webkit-scrollbar. */
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgb(255 255 255 / 0.15);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgb(255 255 255 / 0.25);
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
   }
 }
 

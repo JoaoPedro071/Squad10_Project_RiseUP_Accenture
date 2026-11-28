@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { WS_URL } from "@/lib/config";
 import { readScreen } from "@/lib/screen";
-import type { DisplayState, ServerMessage } from "@/types/api";
+import type { DisplayState, PlayerMessage, ServerMessage } from "@/types/api";
 
 const HEARTBEAT_INTERVAL_MS = 5000; // o backend considera a tela desligada após 15 s
+const SCREEN_CHANGE_DEBOUNCE_MS = 500; // espera a tela parar de girar/redimensionar
 const FIRST_RETRY_MS = 1000;
 const MAX_RETRY_MS = 30000;
 const UNKNOWN_SCREEN = 4404; // código de fechamento enviado pelo backend
@@ -17,7 +18,8 @@ export type Identify = { number: number; name: string; seconds: number };
 /**
  * Conexão da tela com o backend (WebSocket):
  * - recebe o que exibir assim que algo muda;
- * - envia o sinal de vida a cada 5 s (e quando a tela gira ou muda de tamanho);
+ * - envia o sinal de vida (com orientação e resolução) ao conectar e a cada 5 s,
+ *   e na hora quando a tela gira ou muda de tamanho (500 ms depois, se mudou);
  * - confirma cada mudança depois de desenhá-la;
  * - se a conexão cair, tenta de novo com espera crescente (1 s, 2 s, 4 s... até 30 s),
  *   mantendo o último conteúdo na tela.
@@ -36,11 +38,29 @@ export function usePlayerSocket(clientId: string | null) {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
-    function send(message: object) {
-      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+    let lastSent = ""; // orientação e resolução do último envio
+    let changeTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function send(message: PlayerMessage) {
+      if (socket?.readyState !== WebSocket.OPEN) return false;
+      socket.send(JSON.stringify(message));
+      return true;
     }
+    // Sinal de vida com a orientação e a resolução atuais. Vai ao conectar
+    // (e reconectar) e a cada 5 s, mesmo sem mudança: é o que mantém a tela
+    // "ligada" no dashboard.
     function sendHeartbeat() {
-      send({ type: "heartbeat", ...readScreen() });
+      const screen = readScreen();
+      if (send({ type: "heartbeat", ...screen })) lastSent = JSON.stringify(screen);
+    }
+    // Girou ou mudou de tamanho: espera 500 ms parar de mudar (o resize
+    // dispara várias vezes) e só envia na hora se algo mudou desde o último
+    // envio. Sem mudança, o sinal de vida de 5 s segue normal.
+    function onScreenChange() {
+      clearTimeout(changeTimer);
+      changeTimer = setTimeout(() => {
+        if (JSON.stringify(readScreen()) !== lastSent) sendHeartbeat();
+      }, SCREEN_CHANGE_DEBOUNCE_MS);
     }
 
     function connect() {
@@ -78,12 +98,17 @@ export function usePlayerSocket(clientId: string | null) {
 
     connect();
     const heartbeatTimer = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
-    window.addEventListener("resize", sendHeartbeat);
+    // screen.orientation pode não existir em navegadores antigos: o resize cobre.
+    const orientation = window.screen.orientation;
+    orientation?.addEventListener("change", onScreenChange);
+    window.addEventListener("resize", onScreenChange);
     return () => {
       stopped = true;
       clearTimeout(retryTimer);
+      clearTimeout(changeTimer);
       clearInterval(heartbeatTimer);
-      window.removeEventListener("resize", sendHeartbeat);
+      orientation?.removeEventListener("change", onScreenChange);
+      window.removeEventListener("resize", onScreenChange);
       socket?.close();
     };
   }, [clientId]);
@@ -92,7 +117,8 @@ export function usePlayerSocket(clientId: string | null) {
   useEffect(() => {
     const socket = socketRef.current;
     if (display && socket?.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ type: "ack", version: display.version }));
+      const ack: PlayerMessage = { type: "ack", version: display.version };
+      socket.send(JSON.stringify(ack));
     }
   }, [display]);
 

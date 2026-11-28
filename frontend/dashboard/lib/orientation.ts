@@ -18,11 +18,40 @@ export function isIncompatible(
   );
 }
 
+/** "1920x1080" (como a API envia) → "1920 × 1080". */
+export function formatResolution(resolution: string): string {
+  return resolution.replace("x", " × ");
+}
+
 // Orientação e resolução informadas pela própria tela.
 export function screenOrientationText(client: Client): string {
   if (!client.reportedOrientation) return "Orientação ainda não informada pela tela";
   const label = orientationLabel[client.reportedOrientation];
-  return client.reportedResolution ? `${label} · ${client.reportedResolution}` : label;
+  return client.reportedResolution
+    ? `${label} · ${formatResolution(client.reportedResolution)}`
+    : label;
+}
+
+/** Avisos de compatibilidade: um para cada item ATRIBUÍDO (experiência e
+ * imagem) com orientação específica diferente da que a tela informou. Item
+ * com "Qualquer orientação" ou tela sem orientação informada: sem aviso.
+ * Ex.: "A imagem está em retrato e a tela, em paisagem." */
+export function orientationWarnings(
+  client: Client,
+  assigned: { experience?: { orientation: ContentOrientation }; image?: { orientation: ContentOrientation } },
+): string[] {
+  const screen = client.reportedOrientation;
+  if (!screen) return [];
+  const screenText = orientationLabel[screen].toLowerCase();
+  const items = [
+    { name: "A experiência", item: assigned.experience },
+    { name: "A imagem", item: assigned.image },
+  ];
+  return items.flatMap(({ name, item }) =>
+    item && isIncompatible(client, item)
+      ? [`${name} está em ${orientationLabel[item.orientation].toLowerCase()} e a tela, em ${screenText}.`]
+      : [],
+  );
 }
 
 // Último contato da tela: "agora" enquanto conectada; desligada mostra quando

@@ -1,18 +1,19 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { useBoard } from "@/hooks/useBoard";
 import { matches } from "@/lib/search";
-import { statusConfig, statusOrder } from "@/lib/status";
-import { inputClass, ui } from "@/lib/ui";
-import type { Client, Experience, FocusState, Image, ScreenStatus } from "@/types/api";
+import { ui } from "@/lib/ui";
+import type { Client, Experience, FocusState, Image } from "@/types/api";
 import BoardToolbar from "./BoardToolbar";
 import ClientCard from "./ClientCard";
 import FocusBanner from "./FocusBanner";
 import FocusModal from "./FocusModal";
+import ListToolbar from "./ListToolbar";
 import MetricCard from "./MetricCard";
 import ScreenModal from "./ScreenModal";
+import SearchField from "./SearchField";
 
 type ClientsBoardProps = {
   initialClients: Client[];
@@ -20,6 +21,7 @@ type ClientsBoardProps = {
   experiences: Experience[];
   images: Image[];
   canManage: boolean; // Coordenação: renomear e remover nos detalhes da tela
+  action?: ReactNode; // botão "Nova tela" (só Coordenação)
 };
 
 export default function ClientsBoard({
@@ -28,6 +30,7 @@ export default function ClientsBoard({
   experiences,
   images,
   canManage,
+  action,
 }: ClientsBoardProps) {
   const board = useBoard(initialClients, initialFocus);
   const { clients, focus } = board;
@@ -38,13 +41,9 @@ export default function ClientsBoard({
   const focusTarget = clients.find((c) => c.id === focusTargetId);
   const focusActive = focus !== null || board.focusBusy;
 
-  // Busca e filtro: só no navegador, sobre o estado em tempo real.
+  // Busca pelo nome: só no navegador, sobre o estado em tempo real.
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<ScreenStatus | "all">("all");
-  const shown = clients.filter(
-    (c) =>
-      (statusFilter === "all" || c.status === statusFilter) && matches(query, c.name),
-  );
+  const shown = clients.filter((c) => matches(query, c.name));
 
   // Métricas: mudam sozinhas a cada aviso do WebSocket.
   const count = (test: (c: Client) => boolean) => clients.filter(test).length;
@@ -74,43 +73,19 @@ export default function ClientsBoard({
         />
       </section>
 
-      <div className="mb-4 flex flex-col gap-3 md:flex-row">
-        <div className="relative flex-1">
-          <label htmlFor="screen-search" className="sr-only">
-            Buscar tela pelo nome
-          </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
-          />
-          <input
+      {/* Busca e "Nova tela" numa linha (sem abas: não há linha de baixo). */}
+      <ListToolbar
+        search={
+          <SearchField
             id="screen-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            label="Buscar tela pelo nome"
             placeholder="Buscar tela..."
-            className={`${inputClass()} pl-9`}
+            value={query}
+            onChange={setQuery}
           />
-        </div>
-        <div className="md:w-60">
-          <label htmlFor="screen-status" className="sr-only">
-            Filtrar por estado
-          </label>
-          <select
-            id="screen-status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as ScreenStatus | "all")}
-            className={inputClass()}
-          >
-            <option value="all">Todos os estados</option>
-            {statusOrder.map((status) => (
-              <option key={status} value={status}>
-                {statusConfig[status].label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        }
+        action={action}
+      />
 
       <BoardToolbar
         message={board.message}

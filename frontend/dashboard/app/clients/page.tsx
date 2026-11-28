@@ -18,7 +18,6 @@ export default async function ClientsPage() {
       <PageHeader
         title="Telas"
         subtitle="Acompanhe o estado de cada tela e escolha o que ela exibe."
-        actions={manage && <NewClientButton />}
       />
       {/* Sempre montado (mesmo sem telas): a primeira tela criada chega pelo WebSocket. */}
       <ClientsBoard
@@ -27,6 +26,7 @@ export default async function ClientsPage() {
         experiences={experiences}
         images={images}
         canManage={manage}
+        action={manage && <NewClientButton />}
       />
     </section>
   );

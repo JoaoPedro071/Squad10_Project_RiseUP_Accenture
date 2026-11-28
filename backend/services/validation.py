@@ -1,5 +1,6 @@
 """Validacao de experiencias. Porta de dashboard/lib/validation.ts (mesmas regras e mensagens)."""
 
+import re
 from typing import Any
 from urllib.parse import urlparse
 
@@ -7,6 +8,29 @@ from models.store import store
 
 TYPES = ("web",)  # imagens tem catalogo proprio
 ORIENTATIONS = ("landscape", "portrait", "any")
+
+# --- o que a propria tela informa (sinal de vida) ---
+SCREEN_ORIENTATIONS = ("landscape", "portrait")
+MAX_SCREEN_SIDE = 20000  # px; acima disso nao e um monitor de verdade
+_RESOLUTION = re.compile(r"^(\d{1,5})x(\d{1,5})$")  # ex.: 1920x1080
+
+
+def is_screen_orientation(value: Any) -> bool:
+    return value in SCREEN_ORIENTATIONS
+
+
+def parse_resolution(value: Any) -> str | None:
+    """Resolucao "LARGURAxALTURA" com inteiros de 1 a 20000.
+    Devolve o texto normalizado (sem zeros a esquerda) ou None se invalida."""
+    if not isinstance(value, str):
+        return None
+    match = _RESOLUTION.match(value)
+    if match is None:
+        return None
+    width, height = int(match.group(1)), int(match.group(2))
+    if not (1 <= width <= MAX_SCREEN_SIDE and 1 <= height <= MAX_SCREEN_SIDE):
+        return None
+    return f"{width}x{height}"
 
 
 def _text(value: Any) -> str:

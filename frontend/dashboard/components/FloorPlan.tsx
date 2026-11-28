@@ -1,38 +1,25 @@
 "use client";
 
-import {
-  Check,
-  Focus,
-  Lock,
-  LockOpen,
-  Move,
-  TriangleAlert,
-} from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useBoard } from "@/hooks/useBoard";
-import { contentLabel } from "@/lib/content";
-import { ui } from "@/lib/ui";
+import { usePlanZoom } from "@/hooks/usePlanZoom";
+import { clampPosition, FALLBACK_LIMITS, limits } from "@/lib/planBounds";
+import type { Size } from "@/lib/planBounds";
 import type { Client, Experience, FocusState, Image } from "@/types/api";
-import BoardToolbar from "./BoardToolbar";
 import FocusBanner from "./FocusBanner";
 import FocusModal from "./FocusModal";
 import LockModal from "./LockModal";
+import Notice from "./Notice";
+import PlanPin from "./PlanPin";
+import type { PinActions } from "./PlanPin";
 import ScreenModal from "./ScreenModal";
-import StatusBadge from "./StatusBadge";
+import ZoomControls from "./ZoomControls";
 
 const KEY_STEP = 2; // % por seta; com Shift anda 10
 const LOCKED_MESSAGE =
-  "Esta tela está travada. Use o botão de trava no card para destravar.";
+  "Esta tela está travada. Use o cadeado no card para destravar.";
 
-// Tamanhos que acompanham a largura da tela (mínimo, ideal, máximo).
-const CARD_WIDTH = "clamp(8.5rem, 13vw, 18rem)";
-const nameText = "text-[clamp(0.85rem,1.1vw,1.5rem)] font-bold leading-tight";
-const detailText = "text-[clamp(0.7rem,0.9vw,1.2rem)]";
-const cardPadding = "p-[clamp(0.5rem,0.8vw,1.1rem)]";
-
-// Mantém o marcador inteiro dentro do container.
-const clamp = (value: number) => Math.min(95, Math.max(5, value));
 const round = (value: number) => Math.round(value * 10) / 10;
 
 const arrows: Record<string, [number, number]> = {
@@ -62,11 +49,17 @@ export default function FloorPlan({
   const board = useBoard(initialClients, initialFocus);
   const { clients, focus } = board;
 
+  // planRef = a "janela" da planta (com borda, overflow-hidden);
+  // stageRef = o "palco" dentro dela, que recebe o zoom e onde ficam os pins.
   const planRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   // Evita abrir o modal quando o clique vem de soltar um arrasto.
   const suppressClick = useRef(false);
   // Toque em tela travada: avisa se a pessoa tentar arrastar.
   const pressed = useRef<{ id: string; x: number; y: number } | null>(null);
+  // Onde o pin foi pego: distância (em % do palco) entre o ponteiro e o
+  // centro do pin. Sem isso, o centro "pulava" para debaixo do cursor.
+  const grabOffset = useRef({ x: 0, y: 0 });
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusTargetId, setFocusTargetId] = useState<string | null>(null);
@@ -80,13 +73,70 @@ export default function FloorPlan({
   const focusTarget = clients.find((c) => c.id === focusTargetId);
   const lockTarget = clients.find((c) => c.id === lockTargetId);
 
+  // --- limites: o pin inteiro dentro da planta ---
+  // Todos os pins têm o mesmo tamanho (mesma largura e altura; o cadeado do
+  // modo de edição fica dentro do card). Por isso basta medir o primeiro.
+  const [planSize, setPlanSize] = useState<Size | null>(null);
+  const [pinSize, setPinSize] = useState<Size | null>(null);
+  const [firstPin, setFirstPin] = useState<HTMLDivElement | null>(null);
+
+  // A planta muda de tamanho com a janela. O ResizeObserver já avisa uma vez
+  // ao começar a observar, então não é preciso medir à mão.
+  useEffect(() => {
+    const plan = planRef.current;
+    if (!plan) return;
+    const observer = new ResizeObserver(() =>
+      // clientWidth/Height: a área onde os pins se posicionam (sem a borda).
+      setPlanSize({ width: plan.clientWidth, height: plan.clientHeight }),
+    );
+    observer.observe(plan);
+    return () => observer.disconnect();
+  }, []);
+
+  // O pin muda com a janela (largura em clamp).
+  useEffect(() => {
+    if (!firstPin) return;
+    const observer = new ResizeObserver(() =>
+      // offsetWidth/Height: tamanho real, com borda e sem o translate.
+      setPinSize({ width: firstPin.offsetWidth, height: firstPin.offsetHeight }),
+    );
+    observer.observe(firstPin);
+    return () => observer.disconnect();
+  }, [firstPin]);
+
+  // Sem medida ainda: usa a reserva de antes (5 a 95%). Os limites são
+  // calculados SEM zoom (palco e pin crescem juntos), então valem com zoom.
+  const bounds =
+    planSize && pinSize ? limits(planSize, pinSize) : FALLBACK_LIMITS;
+
+  // Zoom: a pinça cancela o arraste de um pin que tenha começado.
+  const zoom = usePlanZoom(planRef, planSize, () => {
+    pressed.current = null;
+    setDrag(null);
+  });
+
+  // Onde o pin aparece: durante o arraste, a posição do arraste; senão, a
+  // salva "puxada" para dentro (só na tela; nada é salvo sem a pessoa mover).
   function positionOf(client: Client) {
-    return drag?.id === client.id ? drag : client;
+    return drag?.id === client.id ? drag : clampPosition(client.x, client.y, bounds);
+  }
+
+  // Ponteiro em % do palco (a mesma unidade da posição salva). O retângulo do
+  // PALCO já inclui o zoom e o deslocamento, e % não muda com a escala, então
+  // vale em qualquer nível de zoom.
+  function pointerOnStage(event: PointerEvent<HTMLButtonElement>) {
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return null;
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * 100,
+      y: ((event.clientY - rect.top) / rect.height) * 100,
+    };
   }
 
   function handleSelect(client: Client) {
-    // No modo edição o clique não abre o modal.
-    if (editMode || suppressClick.current) return;
+    // No modo edição o clique não abre o modal. Depois de arrastar a vista
+    // ou de uma pinça (andou mais de 5 px), também não.
+    if (editMode || suppressClick.current || zoom.wasDrag()) return;
     setSelectedId(client.id);
   }
 
@@ -100,7 +150,14 @@ export default function FloorPlan({
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDrag({ id: client.id, x: client.x, y: client.y });
+    // Começa de onde o pin aparece e guarda onde ele foi pego (no card ou no
+    // cadeado), para ele andar preso a esse ponto, sem pulo.
+    const start = positionOf(client);
+    const pointer = pointerOnStage(event);
+    grabOffset.current = pointer
+      ? { x: pointer.x - start.x, y: pointer.y - start.y }
+      : { x: 0, y: 0 };
+    setDrag({ id: client.id, ...start });
   }
 
   function handlePointerMove(
@@ -117,22 +174,25 @@ export default function FloorPlan({
     }
 
     if (drag?.id !== client.id) return;
-    const rect = planRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    setDrag({
-      id: client.id,
-      x: clamp(((event.clientX - rect.left) / rect.width) * 100),
-      y: clamp(((event.clientY - rect.top) / rect.height) * 100),
-    });
+    const pointer = pointerOnStage(event);
+    if (!pointer) return;
+    // Centro novo = ponteiro − onde foi pego; só depois os limites.
+    const position = clampPosition(
+      pointer.x - grabOffset.current.x,
+      pointer.y - grabOffset.current.y,
+      bounds,
+    );
+    setDrag({ id: client.id, ...position });
   }
 
   function handlePointerUp(client: Client) {
     pressed.current = null;
     if (drag?.id !== client.id) return;
     const { x, y } = drag;
+    const shown = clampPosition(client.x, client.y, bounds);
     setDrag(null);
     // Só salva se realmente mexeu (evita salvar em um simples clique).
-    if (Math.abs(x - client.x) > 0.5 || Math.abs(y - client.y) > 0.5) {
+    if (Math.abs(x - shown.x) > 0.5 || Math.abs(y - shown.y) > 0.5) {
       suppressClick.current = true;
       setTimeout(() => {
         suppressClick.current = false;
@@ -160,12 +220,52 @@ export default function FloorPlan({
       return;
     }
     const step = event.shiftKey ? 10 : KEY_STEP;
-    board.move(
-      client.id,
-      round(clamp(client.x + direction[0] * step)),
-      round(clamp(client.y + direction[1] * step)),
+    // Parte de onde o pin aparece e não sai dos limites.
+    const shown = clampPosition(client.x, client.y, bounds);
+    const next = clampPosition(
+      shown.x + direction[0] * step,
+      shown.y + direction[1] * step,
+      bounds,
     );
+    board.move(client.id, round(next.x), round(next.y));
   }
+
+  // Cadeado: abre a confirmação (LockModal), como o botão de trava antigo.
+  // Se o toque virou arraste (do pin, ou andou mais que o limite de 5 px do
+  // zoom), não conta como clique. Pelo teclado não há arraste.
+  function handleLock(client: Client, fromKeyboard: boolean) {
+    if (!fromKeyboard && (suppressClick.current || zoom.wasDrag())) return;
+    setLockTargetId(client.id);
+  }
+
+  // Ações dos pins com identidade ESTÁVEL (o mesmo objeto a cada render), para
+  // o memo do PlanPin funcionar. Cada uma chama a versão mais recente da
+  // função (guardada no ref logo após cada render), então nada fica velho.
+  const latest = useRef<PinActions | null>(null);
+  useLayoutEffect(() => {
+    latest.current = {
+      select: handleSelect,
+      pointerDown: handlePointerDown,
+      pointerMove: handlePointerMove,
+      pointerUp: handlePointerUp,
+      pointerCancel: handlePointerCancel,
+      keyDown: handleKeyDown,
+      lock: handleLock,
+    };
+  });
+  const pinActions = useMemo<PinActions>(
+    () => ({
+      select: (client) => latest.current?.select(client),
+      pointerDown: (event, client) => latest.current?.pointerDown(event, client),
+      pointerMove: (event, client) => latest.current?.pointerMove(event, client),
+      pointerUp: (client) => latest.current?.pointerUp(client),
+      pointerCancel: () => latest.current?.pointerCancel(),
+      keyDown: (event, client) => latest.current?.keyDown(event, client),
+      lock: (client, fromKeyboard) => latest.current?.lock(client, fromKeyboard),
+    }),
+    [],
+  );
+  const catalog = useMemo(() => ({ experiences, images }), [experiences, images]);
 
   function handleConfirmFocus() {
     const clientId = focusTargetId;
@@ -180,152 +280,133 @@ export default function FloorPlan({
     if (target) board.lock(target.id, !target.locked);
   }
 
+  // As teclas + − 0 valem em toda a área (planta e botões flutuantes); os
+  // gestos de ponteiro, só na janela da planta.
+  const { onKeyDown: onZoomKey, ...pointerHandlers } = zoom.handlers;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {focus && (
-        <FocusBanner
-          focus={focus}
-          clients={clients}
-          busy={board.focusBusy}
-          onExit={board.exitFocus}
-        />
-      )}
-
-      <BoardToolbar
-        message={board.message}
-        live={board.live}
-        onIdentify={board.identify}
-      >
-        {canEditPositions && (
-          <button
-            type="button"
-            onClick={() => setEditMode((current) => !current)}
-            aria-pressed={editMode}
-            className={editMode ? ui.buttonPrimary : ui.buttonGhost}
-          >
-            {editMode ? (
-              <Check aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <Move aria-hidden="true" className="h-4 w-4" />
-            )}
-            {editMode ? "Concluir edição" : "Editar posições"}
-          </button>
-        )}
-      </BoardToolbar>
-
-      {editMode && (
-        <p className="mb-2 text-xs text-muted">
-          Arraste os monitores ou use as setas do teclado (Shift anda mais). A
-          posição é salva ao soltar. Monitores travados não se movem, e o menu
-          de opções só abre depois de concluir a edição.
-        </p>
-      )}
-
+      {/* Área da planta: toda a altura abaixo do cabeçalho. container-type: size
+          deixa a planta usar as medidas da área (unidades cqw/cqh) no "contain".
+          Os controles ficam por cima, FORA do palco (não crescem com o zoom). */}
       <div
-        ref={planRef}
-        role="group"
-        aria-label="Planta do escritório"
-        className={`relative min-h-72 w-full flex-1 rounded-lg border ${
-          editMode
-            ? "border-dashed border-accent-light/60 bg-accent/5"
-            : "border-border bg-surface"
-        }`}
+        onKeyDown={onZoomKey}
+        style={{ containerType: "size" }}
+        className="relative flex min-h-0 flex-1 items-center justify-center"
       >
-        {clients.map((client) => {
-          const position = positionOf(client);
-          const draggable = editMode && !client.locked;
-          const dragging = drag?.id === client.id;
-          const number = board.numbers?.[client.id];
-
-          return (
-            <div
-              key={client.id}
-              style={{
-                left: `${position.x}%`,
-                top: `${position.y}%`,
-                width: CARD_WIDTH,
-              }}
-              className={`absolute flex max-w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border bg-card ${
-                focus?.clientId === client.id
-                  ? "border-accent"
-                  : "border-border"
-              } ${dragging ? "z-10 shadow-lg shadow-accent/20" : ""}`}
-            >
-              <button
-                type="button"
-                onClick={() => handleSelect(client)}
-                onPointerDown={(e) => handlePointerDown(e, client)}
-                onPointerMove={(e) => handlePointerMove(e, client)}
-                onPointerUp={() => handlePointerUp(client)}
-                onPointerCancel={handlePointerCancel}
-                onKeyDown={(e) => handleKeyDown(e, client)}
-                aria-haspopup={editMode ? undefined : "dialog"}
-                className={`interactive flex min-h-11 w-full flex-col items-start gap-1 rounded-md ${cardPadding} text-left hover:bg-accent/10 ${
-                  draggable ? "cursor-grab touch-none select-none" : ""
-                }`}
-              >
-                <span className="flex w-full items-start justify-between gap-1">
-                  <StatusBadge status={client.status} size="sm" />
-                  {number !== undefined && (
-                    <span className="rounded-md bg-accent px-2 text-lg leading-7 font-bold text-white">
-                      <span className="sr-only">Número </span>
-                      {number}
-                    </span>
-                  )}
-                </span>
-                <span className={nameText}>{client.name}</span>
-                <span className={`${detailText} text-muted`}>
-                  {contentLabel(client, { experiences, images })}
-                </span>
-                {client.orientationMismatch && (
-                  <span
-                    className={`${detailText} flex items-center gap-1 text-status-error`}
-                  >
-                    <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />
-                    Orientação incorreta
-                  </span>
-                )}
-                {focus?.clientId === client.id && (
-                  <span
-                    className={`${detailText} flex items-center gap-1 text-accent-light`}
-                  >
-                    <Focus aria-hidden="true" className="h-3.5 w-3.5" />
-                    Em foco
-                  </span>
-                )}
-              </button>
-
-              {editMode && (
-                <button
-                  type="button"
-                  onClick={() => setLockTargetId(client.id)}
-                  disabled={board.busyId === client.id}
-                  className={`interactive flex min-h-11 w-full items-center gap-1.5 rounded-b-md border-t border-border px-[clamp(0.5rem,0.8vw,1.1rem)] text-left ${detailText} hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50`}
-                >
-                  {client.locked ? (
-                    <Lock
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 text-accent-light"
-                    />
-                  ) : (
-                    <LockOpen
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 text-muted"
-                    />
-                  )}
-                  {client.locked ? "Travada" : "Livre"}
-                  <span className="sr-only">
-                    {" "}
-                    — {client.locked ? "destravar" : "travar"} posição de{" "}
-                    {client.name}
-                  </span>
-                </button>
-              )}
+        {/* Avisos flutuantes no topo, centralizados, sem empurrar a planta.
+            O topo está livre (os botões ficam no canto inferior esquerdo),
+            então a margem é igual dos dois lados e eles ficam no centro.
+            pointer-events-none no contêiner: o espaço vazio entre os avisos
+            não bloqueia a planta. */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-col items-center gap-2">
+          {focus && (
+            <div className="pointer-events-auto w-full max-w-xl rounded-lg bg-surface shadow-lg shadow-black/40">
+              <FocusBanner
+                focus={focus}
+                clients={clients}
+                busy={board.focusBusy}
+                onExit={board.exitFocus}
+                className="p-3"
+              />
             </div>
-          );
-        })}
+          )}
+          {!board.live && (
+            <div className="pointer-events-auto max-w-full rounded-md bg-surface shadow-lg shadow-black/40">
+              <Notice variant="warning">
+                Sem conexão em tempo real. Tentando reconectar...
+              </Notice>
+            </div>
+          )}
+          {/* Sempre no HTML (o leitor de tela anuncia quando a mensagem
+              aparece); vazia, sr-only a esconde e ela não ocupa espaço. */}
+          <p
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto max-w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-accent-soft shadow-lg shadow-black/40 empty:sr-only"
+          >
+            {board.message}
+          </p>
+          {editMode && (
+            <p className="pointer-events-auto max-w-xl rounded-md border border-border bg-card px-3 py-2 text-xs text-muted shadow-lg shadow-black/40">
+              Arraste os monitores ou use as setas do teclado (Shift anda mais). A
+              posição é salva ao soltar. Monitores travados não se movem, e o menu
+              de opções só abre depois de concluir a edição.
+            </p>
+          )}
+        </div>
+
+        {/* Janela da planta (overflow-hidden): roda, pinça, arrastar e teclas
+            + − 0 (hooks/usePlanZoom). touch-none: os gestos de toque ficam com
+            a planta. No celular ocupa a área toda; a partir de md mantém a
+            proporção 16:9 e fica centralizada ("contain": o maior retângulo
+            16:9 que cabe na área). O ResizeObserver acima mede o novo tamanho,
+            então os limites dos pins e do zoom acompanham. */}
+        <div
+          ref={planRef}
+          role="group"
+          aria-label="Planta do escritório"
+          {...pointerHandlers}
+          className={`relative h-full w-full touch-none overflow-hidden rounded-lg border md:aspect-video md:h-auto md:w-[min(100cqw,calc(100cqh*16/9))] ${
+            editMode
+              ? "border-dashed border-accent-light/60 bg-accent/5"
+              : "border-border bg-surface"
+          } ${zoom.view.scale > 1 ? (zoom.panning ? "cursor-grabbing" : "cursor-grab") : ""}`}
+        >
+          {/* Palco: mesmo tamanho da janela; os pins ficam em % dele e crescem com o
+              zoom. Anima só transform. will-change só durante gestos: parado, a
+              camada é redesenhada nítida na escala atual (com will-change fixo
+              o navegador reaproveitaria a imagem ampliada, que fica borrada). */}
+          <div
+            ref={stageRef}
+            data-plan-stage
+            style={{
+              transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})`,
+            }}
+            className={`absolute inset-0 origin-top-left ${
+              zoom.animate ? "transition-transform duration-250 ease-[var(--ease-out)]" : ""
+            } ${zoom.gesturing ? "will-change-transform" : ""}`}
+          >
+            {clients.map((client, index) => {
+              const position = positionOf(client);
+              return (
+                <PlanPin
+                  key={client.id}
+                  client={client}
+                  x={position.x}
+                  y={position.y}
+                  catalog={catalog}
+                  editMode={editMode}
+                  dragging={drag?.id === client.id}
+                  inFocus={focus?.clientId === client.id}
+                  number={board.numbers?.[client.id]}
+                  busy={board.busyId === client.id}
+                  // O primeiro pin é medido (vale para todos).
+                  measureRef={index === 0 ? setFirstPin : undefined}
+                  actions={pinActions}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        <ZoomControls
+          scale={zoom.view.scale}
+          canZoomIn={zoom.canZoomIn}
+          canZoomOut={zoom.canZoomOut}
+          onZoomIn={zoom.zoomIn}
+          onZoomOut={zoom.zoomOut}
+          onReset={zoom.reset}
+          onIdentify={board.identify}
+          editMode={editMode}
+          onToggleEdit={
+            canEditPositions ? () => setEditMode((current) => !current) : undefined
+          }
+        />
       </div>
 
+      {/* Modais FORA da área: as teclas + − 0 da área não podem pegar o que
+          se digita neles. */}
       {selected && (
         <ScreenModal
           key={`screen-${selected.id}`}

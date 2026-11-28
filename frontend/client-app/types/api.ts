@@ -30,6 +30,14 @@ export type DisplayState =
   | { kind: "experience"; experience: Experience }
   | { kind: "standby"; image: Image | null };
 
+/** Orientação e resolução da tela, medidas pelo player (resolution: "1920x1080"). */
+export type ScreenInfo = { orientation: Orientation; resolution: string };
+
+/** Mensagens que a tela envia ao backend pelo WebSocket. */
+export type PlayerMessage =
+  | ({ type: "heartbeat" } & ScreenInfo) // sinal de vida + o que a tela mediu
+  | { type: "ack"; version: number }; // a mudança já aparece na tela
+
 /** Mensagens que o backend envia pelo WebSocket da tela. */
 export type ServerMessage =
   | { type: "display"; version: number; state: DisplayState }

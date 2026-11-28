@@ -120,6 +120,40 @@ def test_heartbeat_over_websocket_turns_screen_on(tc):
         assert cli4["reportedResolution"] == "1080x1920"
 
 
+def test_same_screen_info_does_not_notify_again(tc):
+    with tc.websocket_connect("/ws/dashboard") as board, \
+            tc.websocket_connect("/ws/player/cli-4") as player:
+        board.receive_json()
+        player.receive_json()
+        info = {"type": "heartbeat", "orientation": "portrait", "resolution": "1080x1920"}
+        player.send_json(info)
+        board.receive_json()  # ligou: o dashboard soube
+        player.send_json(info)  # igual: nenhum aviso novo
+        player.send_json({"type": "heartbeat", "orientation": "landscape",
+                          "resolution": "1920x1080"})  # girou a tela
+        # A proxima mensagem ja e a da tela girada (nada pela repetida).
+        cli4 = next(c for c in board.receive_json()["clients"] if c["id"] == "cli-4")
+        assert cli4["reportedOrientation"] == "landscape"
+        assert cli4["reportedResolution"] == "1920x1080"
+
+
+def test_invalid_heartbeat_is_ignored(tc):
+    with tc.websocket_connect("/ws/dashboard") as board, \
+            tc.websocket_connect("/ws/player/cli-4") as player:
+        board.receive_json()
+        player.receive_json()
+        player.send_json({"type": "heartbeat", "orientation": "deitada"})  # ignorada
+        player.send_json({"type": "heartbeat", "orientation": 1})  # ignorada
+        # Orientacao valida com resolucao invalida: vale como sinal de vida,
+        # so a resolucao e ignorada. A conexao continua aberta.
+        player.send_json({"type": "heartbeat", "orientation": "portrait",
+                          "resolution": "20001x1080"})
+        cli4 = next(c for c in board.receive_json()["clients"] if c["id"] == "cli-4")
+        assert cli4["status"] == "standby"
+        assert cli4["reportedOrientation"] == "portrait"
+        assert cli4["reportedResolution"] is None
+
+
 def test_tick_tells_dashboard_when_screen_goes_off(tc):
     with tc.websocket_connect("/ws/dashboard") as board:
         board.receive_json()

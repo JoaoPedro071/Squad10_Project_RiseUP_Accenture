@@ -1,5 +1,4 @@
 import math
-import re
 
 from fastapi import APIRouter, Response
 
@@ -16,13 +15,12 @@ from schemas.client import (
 )
 from schemas.display import DisplayState
 from services.realtime import IDENTIFY_SECONDS, hub
-from services.validation import validate_client
+from services.validation import is_screen_orientation, parse_resolution, validate_client
 
 router = APIRouter(prefix="/api/clients", tags=["clients"])
 
 NOT_FOUND = "Tela não encontrada"
 NO_STORE = {"Cache-Control": "no-store"}
-RESOLUTION = re.compile(r"^\d{2,5}x\d{2,5}$")  # ex.: 1920x1080
 
 
 def _is_percent(value: object) -> bool:
@@ -75,13 +73,13 @@ async def heartbeat(client_id: str, payload: HeartbeatUpdate):
     Informa a orientacao atual da maquina (obrigatoria) e a resolucao
     (opcional). Quem para de enviar passa a ser considerada desligada.
     """
-    if payload.orientation not in ("landscape", "portrait"):
+    if not is_screen_orientation(payload.orientation):
         raise ApiError(422, "Orientação inválida")
-    resolution = payload.resolution
-    if resolution is not None and (
-        not isinstance(resolution, str) or not RESOLUTION.match(resolution)
-    ):
-        raise ApiError(422, "Resolução inválida")
+    resolution = None
+    if payload.resolution is not None:
+        resolution = parse_resolution(payload.resolution)
+        if resolution is None:
+            raise ApiError(422, "Resolução inválida")
     if store.record_heartbeat(client_id, payload.orientation, resolution) is None:
         raise ApiError(404, "Tela não encontrada")
     return Response(status_code=204)

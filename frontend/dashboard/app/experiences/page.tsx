@@ -1,10 +1,9 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
+import CreateAction from "@/components/CreateAction";
 import ExperienceList from "@/components/ExperienceList";
 import PageHeader from "@/components/PageHeader";
 import { fetchExperiences, fetchState } from "@/services/api";
 import { canManage } from "@/lib/permissions";
-import { ui } from "@/lib/ui";
 import { currentUser, withSession } from "@/services/session";
 
 export const dynamic = "force-dynamic";
@@ -46,14 +45,6 @@ export default async function ExperiencesPage({
       <PageHeader
         title="Experiências"
         subtitle="Páginas web que podem ser exibidas nas telas."
-        actions={
-          manage && (
-            <Link href="/experiences/new" className={ui.buttonPrimary}>
-              <Plus aria-hidden="true" className="h-4 w-4" />
-              Nova experiência
-            </Link>
-          )
-        }
       />
       <ExperienceList
         tabs={
@@ -78,6 +69,9 @@ export default async function ExperiencesPage({
         experiences={shown}
         inUseCounts={inUseCounts}
         canManage={manage}
+        action={
+          manage && <CreateAction label="Nova experiência" href="/experiences/new" />
+        }
         emptyMessage={
           showInactive ? "Nenhuma experiência inativa." : "Nenhuma experiência ativa."
         }
