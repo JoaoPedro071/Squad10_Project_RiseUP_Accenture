@@ -59,6 +59,10 @@ type ScreenModalProps = {
 
 const sectionTitle =
   "mb-2 text-xs font-bold tracking-wide text-muted uppercase";
+const tileIcon = "size-4.5 shrink-0"; // ícone de 18 px dos botões verticais
+// Cabeçalho das listas da direita: título à esquerda, "Remover …" à direita.
+// h-9 fixa: a altura não muda quando o botão some (nada atribuído).
+const sectionHeader = "mb-2 flex h-9 items-center justify-between gap-2";
 
 // Detalhes da tela (layout do protótipo aprovado): à esquerda o que a tela
 // informou sozinha; à direita, a escolha do conteúdo. Sem ações de monitor.
@@ -112,6 +116,9 @@ export default function ScreenModal({
   );
   const currentImage = images.find((i) => i.id === client.imgId);
   const note = pendingNote(client);
+  // Alternar entre imagem e experiência: só com as duas atribuídas.
+  const canToggle = Boolean(currentExperience && currentImage);
+  const toggleLabel = client.displayImg ? "Exibir a experiência" : "Exibir a imagem";
 
   function choose(item: Item, update: ContentUpdate) {
     if (isIncompatible(client, item)) {
@@ -282,62 +289,80 @@ export default function ScreenModal({
               )}
             </div>
 
-            <div className="mt-auto flex flex-wrap gap-2">
-              {currentExperience && currentImage && (
+            {/* Ações: grade de colunas iguais (também no celular). Sem o
+                botão de alternar (só existe com experiência E imagem), os
+                outros dois dividem a linha em 2 colunas, sem buraco. */}
+            <div className={`mt-auto grid gap-2 ${canToggle ? "grid-cols-3" : "grid-cols-2"}`}>
+              {canToggle && (
                 <button
                   type="button"
                   onClick={() => onUpdate({ displayImg: !client.displayImg })}
                   disabled={busy}
-                  className={ui.buttonSecondary}
+                  aria-label={toggleLabel}
+                  title={toggleLabel}
+                  className={ui.tileSecondary}
                 >
-                  <Repeat aria-hidden="true" className="h-4 w-4" />
-                  {client.displayImg ? "Exibir a experiência" : "Exibir a imagem"}
+                  <Repeat aria-hidden="true" className={tileIcon} />
+                  <span className={ui.tileLabel}>
+                    {client.displayImg ? "Exibir experiência" : "Exibir imagem"}
+                  </span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={onFocus}
                 disabled={busy || client.status === "off" || focusActive}
-                className={ui.buttonSecondary}
+                aria-label="Modo foco nesta tela"
+                title="Modo foco nesta tela"
+                className={ui.tileSecondary}
               >
-                <Focus aria-hidden="true" className="h-4 w-4" />
-                Modo foco
+                <Focus aria-hidden="true" className={tileIcon} />
+                <span className={ui.tileLabel}>Modo foco</span>
               </button>
               <a
                 href={`${CLIENT_APP_URL}/?client=${client.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={ui.buttonGhost}
+                aria-label="Abrir tela (abre em nova aba)"
+                title="Abrir tela (abre em nova aba)"
+                className={ui.tileSecondary}
               >
-                <ExternalLink aria-hidden="true" className="h-4 w-4" />
-                Abrir tela
-                <span className="sr-only"> (abre em nova aba)</span>
+                <ExternalLink aria-hidden="true" className={tileIcon} />
+                <span className={ui.tileLabel}>Abrir tela</span>
               </a>
             </div>
 
             {canManage && (
               <div className="border-t border-border pt-4">
                 <h3 className={sectionTitle}>Gerenciar tela</h3>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-3 gap-2">
+                  {/* "Copiado" aparece no próprio botão (a coluna não muda de
+                      largura); o leitor de tela ouve o aviso logo abaixo. */}
                   <button
                     type="button"
                     onClick={() => copy(playerUrl(client.id))}
-                    className={ui.buttonSecondary}
+                    aria-label="Copiar endereço do player"
+                    title="Copiar endereço do player"
+                    className={ui.tileSecondary}
                   >
                     {copyState === "copied" ? (
-                      <Check aria-hidden="true" className="h-4 w-4" />
+                      <Check aria-hidden="true" className={tileIcon} />
                     ) : (
-                      <Copy aria-hidden="true" className="h-4 w-4" />
+                      <Copy aria-hidden="true" className={tileIcon} />
                     )}
-                    {copyState === "copied" ? "Copiado" : "Copiar endereço do player"}
+                    <span className={ui.tileLabel}>
+                      {copyState === "copied" ? "Copiado" : "Copiar endereço"}
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setRenaming(true)}
-                    className={ui.buttonSecondary}
+                    aria-label="Renomear tela"
+                    title="Renomear tela"
+                    className={ui.tileSecondary}
                   >
-                    <Pencil aria-hidden="true" className="h-4 w-4" />
-                    Renomear
+                    <Pencil aria-hidden="true" className={tileIcon} />
+                    <span className={ui.tileLabel}>Renomear</span>
                   </button>
                   <button
                     type="button"
@@ -345,10 +370,12 @@ export default function ScreenModal({
                       setRemoveError("");
                       setRemoving(true);
                     }}
-                    className={ui.buttonDanger}
+                    aria-label="Remover tela"
+                    title="Remover tela"
+                    className={ui.tileDanger}
                   >
-                    <Trash2 aria-hidden="true" className="h-4 w-4" />
-                    Remover tela
+                    <Trash2 aria-hidden="true" className={tileIcon} />
+                    <span className={ui.tileLabel}>Remover</span>
                   </button>
                 </div>
                 {/* O navegador bloqueou a cópia: mostra o endereço selecionado. */}
@@ -364,10 +391,15 @@ export default function ScreenModal({
             )}
           </section>
 
-          {/* Direita: escolha do conteúdo */}
-          <section className="min-h-0 flex-1 p-5 md:overflow-y-auto">
+          {/* Direita: escolha do conteúdo. No computador o X (canto superior
+              direito do modal) fica em cima desta coluna: md:pt-16 (64 px)
+              começa o conteúdo abaixo dele (o X vai até 56 px), então os
+              cabeçalhos usam a largura toda e o "Remover …" alinha com a
+              borda direita dos cards. No celular esta coluna fica embaixo da
+              esquerda, longe do X. */}
+          <section className="min-h-0 flex-1 p-5 md:overflow-y-auto md:pt-16">
             {pending && (
-              <Notice variant="warning" className="mb-4 mr-12">
+              <Notice variant="warning" className="mb-4">
                 <p>
                   {pending.item.title} é em{" "}
                   {orientationLabel[pending.item.orientation].toLowerCase()} e a
@@ -399,14 +431,14 @@ export default function ScreenModal({
               </Notice>
             )}
 
-            <div className="mb-2 flex items-center justify-between gap-2 pr-12">
+            <div className={sectionHeader}>
               <h3 className={`${sectionTitle} mb-0`}>Escolher experiência</h3>
               {currentExperience && (
                 <button
                   type="button"
                   onClick={() => onUpdate({ experienceId: null })}
                   disabled={busy}
-                  className={`${ui.buttonGhost} min-h-9 px-2 text-xs`}
+                  className={ui.buttonGhostSmall}
                 >
                   Remover experiência
                 </button>
@@ -419,14 +451,14 @@ export default function ScreenModal({
               (id) => ({ experienceId: id }),
             )}
 
-            <div className="mt-6 mb-2 flex items-center justify-between gap-2">
+            <div className={`${sectionHeader} mt-6`}>
               <h3 className={`${sectionTitle} mb-0`}>Escolher imagem</h3>
               {currentImage && (
                 <button
                   type="button"
                   onClick={() => onUpdate({ imgId: null })}
                   disabled={busy}
-                  className={`${ui.buttonGhost} min-h-9 px-2 text-xs`}
+                  className={ui.buttonGhostSmall}
                 >
                   Remover imagem
                 </button>
