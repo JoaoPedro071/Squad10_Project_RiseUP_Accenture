@@ -7,7 +7,6 @@ type SearchFieldProps = {
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
-  className?: string; // largura/posição (ex.: md:w-80)
 };
 
 // Campo de busca das listas (Experiências, Imagens): lupa à esquerda e rótulo
@@ -18,10 +17,10 @@ export default function SearchField({
   placeholder,
   value,
   onChange,
-  className = "",
 }: SearchFieldProps) {
+  // A largura vem de quem posiciona o campo (ListToolbar).
   return (
-    <div className={`relative ${className}`}>
+    <div className="relative">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
