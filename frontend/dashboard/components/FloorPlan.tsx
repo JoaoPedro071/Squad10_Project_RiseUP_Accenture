@@ -1,11 +1,13 @@
 "use client";
 
 import { Check, Lock, LockOpen, Monitor, Move, TriangleAlert } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useBoard } from "@/hooks/useBoard";
 import { contentLabel } from "@/lib/content";
 import type { Catalog } from "@/lib/content";
+import { clampPosition, FALLBACK_LIMITS, limits } from "@/lib/planBounds";
+import type { Size } from "@/lib/planBounds";
 import { statusConfig } from "@/lib/status";
 import { ui } from "@/lib/ui";
 import type { Client, Experience, FocusState, Image } from "@/types/api";
@@ -49,8 +51,6 @@ function pinLabel(
   return parts.join(", ");
 }
 
-// Mantém o marcador inteiro dentro do container.
-const clamp = (value: number) => Math.min(95, Math.max(5, value));
 const round = (value: number) => Math.round(value * 10) / 10;
 
 const arrows: Record<string, [number, number]> = {
@@ -98,8 +98,45 @@ export default function FloorPlan({
   const focusTarget = clients.find((c) => c.id === focusTargetId);
   const lockTarget = clients.find((c) => c.id === lockTargetId);
 
+  // --- limites: o pin inteiro dentro da planta ---
+  // Todos os pins têm o mesmo tamanho (mesma largura e altura; no modo de
+  // edição, todos ganham a linha da trava). Por isso basta medir o primeiro.
+  const [planSize, setPlanSize] = useState<Size | null>(null);
+  const [pinSize, setPinSize] = useState<Size | null>(null);
+  const [firstPin, setFirstPin] = useState<HTMLDivElement | null>(null);
+
+  // A planta muda de tamanho com a janela. O ResizeObserver já avisa uma vez
+  // ao começar a observar, então não é preciso medir à mão.
+  useEffect(() => {
+    const plan = planRef.current;
+    if (!plan) return;
+    const observer = new ResizeObserver(() =>
+      // clientWidth/Height: a área onde os pins se posicionam (sem a borda).
+      setPlanSize({ width: plan.clientWidth, height: plan.clientHeight }),
+    );
+    observer.observe(plan);
+    return () => observer.disconnect();
+  }, []);
+
+  // O pin muda com a janela (largura em clamp) e com o modo de edição (trava).
+  useEffect(() => {
+    if (!firstPin) return;
+    const observer = new ResizeObserver(() =>
+      // offsetWidth/Height: tamanho real, com borda e sem o translate.
+      setPinSize({ width: firstPin.offsetWidth, height: firstPin.offsetHeight }),
+    );
+    observer.observe(firstPin);
+    return () => observer.disconnect();
+  }, [firstPin]);
+
+  // Sem medida ainda: usa a reserva de antes (5 a 95%).
+  const bounds =
+    planSize && pinSize ? limits(planSize, pinSize) : FALLBACK_LIMITS;
+
+  // Onde o pin aparece: durante o arraste, a posição do arraste; senão, a
+  // salva "puxada" para dentro (só na tela; nada é salvo sem a pessoa mover).
   function positionOf(client: Client) {
-    return drag?.id === client.id ? drag : client;
+    return drag?.id === client.id ? drag : clampPosition(client.x, client.y, bounds);
   }
 
   function handleSelect(client: Client) {
@@ -118,7 +155,8 @@ export default function FloorPlan({
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDrag({ id: client.id, x: client.x, y: client.y });
+    // Começa de onde o pin aparece (um simples clique não o faz pular).
+    setDrag({ id: client.id, ...positionOf(client) });
   }
 
   function handlePointerMove(
@@ -137,20 +175,22 @@ export default function FloorPlan({
     if (drag?.id !== client.id) return;
     const rect = planRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setDrag({
-      id: client.id,
-      x: clamp(((event.clientX - rect.left) / rect.width) * 100),
-      y: clamp(((event.clientY - rect.top) / rect.height) * 100),
-    });
+    const position = clampPosition(
+      ((event.clientX - rect.left) / rect.width) * 100,
+      ((event.clientY - rect.top) / rect.height) * 100,
+      bounds,
+    );
+    setDrag({ id: client.id, ...position });
   }
 
   function handlePointerUp(client: Client) {
     pressed.current = null;
     if (drag?.id !== client.id) return;
     const { x, y } = drag;
+    const shown = clampPosition(client.x, client.y, bounds);
     setDrag(null);
     // Só salva se realmente mexeu (evita salvar em um simples clique).
-    if (Math.abs(x - client.x) > 0.5 || Math.abs(y - client.y) > 0.5) {
+    if (Math.abs(x - shown.x) > 0.5 || Math.abs(y - shown.y) > 0.5) {
       suppressClick.current = true;
       setTimeout(() => {
         suppressClick.current = false;
@@ -178,11 +218,14 @@ export default function FloorPlan({
       return;
     }
     const step = event.shiftKey ? 10 : KEY_STEP;
-    board.move(
-      client.id,
-      round(clamp(client.x + direction[0] * step)),
-      round(clamp(client.y + direction[1] * step)),
+    // Parte de onde o pin aparece e não sai dos limites.
+    const shown = clampPosition(client.x, client.y, bounds);
+    const next = clampPosition(
+      shown.x + direction[0] * step,
+      shown.y + direction[1] * step,
+      bounds,
     );
+    board.move(client.id, round(next.x), round(next.y));
   }
 
   function handleConfirmFocus() {
@@ -249,7 +292,7 @@ export default function FloorPlan({
             : "border-border bg-surface"
         }`}
       >
-        {clients.map((client) => {
+        {clients.map((client, index) => {
           const position = positionOf(client);
           const draggable = editMode && !client.locked;
           const dragging = drag?.id === client.id;
@@ -260,6 +303,8 @@ export default function FloorPlan({
           return (
             <div
               key={client.id}
+              // O primeiro pin é medido (com a trava, no modo de edição).
+              ref={index === 0 ? setFirstPin : undefined}
               style={{
                 left: `${position.x}%`,
                 top: `${position.y}%`,
