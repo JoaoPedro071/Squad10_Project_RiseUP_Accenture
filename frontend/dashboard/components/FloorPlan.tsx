@@ -64,6 +64,9 @@ export default function FloorPlan({
   const suppressClick = useRef(false);
   // Toque em tela travada: avisa se a pessoa tentar arrastar.
   const pressed = useRef<{ id: string; x: number; y: number } | null>(null);
+  // Onde o pin foi pego: distância (em % do palco) entre o ponteiro e o
+  // centro do pin. Sem isso, o centro "pulava" para debaixo do cursor.
+  const grabOffset = useRef({ x: 0, y: 0 });
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusTargetId, setFocusTargetId] = useState<string | null>(null);
@@ -125,6 +128,18 @@ export default function FloorPlan({
     return drag?.id === client.id ? drag : clampPosition(client.x, client.y, bounds);
   }
 
+  // Ponteiro em % do palco (a mesma unidade da posição salva). O retângulo do
+  // PALCO já inclui o zoom e o deslocamento, e % não muda com a escala, então
+  // vale em qualquer nível de zoom.
+  function pointerOnStage(event: PointerEvent<HTMLButtonElement>) {
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return null;
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * 100,
+      y: ((event.clientY - rect.top) / rect.height) * 100,
+    };
+  }
+
   function handleSelect(client: Client) {
     // No modo edição o clique não abre o modal. Depois de arrastar a vista
     // ou de uma pinça (andou mais de 5 px), também não.
@@ -142,8 +157,14 @@ export default function FloorPlan({
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
-    // Começa de onde o pin aparece (um simples clique não o faz pular).
-    setDrag({ id: client.id, ...positionOf(client) });
+    // Começa de onde o pin aparece e guarda onde ele foi pego (no card ou no
+    // cadeado), para ele andar preso a esse ponto, sem pulo.
+    const start = positionOf(client);
+    const pointer = pointerOnStage(event);
+    grabOffset.current = pointer
+      ? { x: pointer.x - start.x, y: pointer.y - start.y }
+      : { x: 0, y: 0 };
+    setDrag({ id: client.id, ...start });
   }
 
   function handlePointerMove(
@@ -160,12 +181,12 @@ export default function FloorPlan({
     }
 
     if (drag?.id !== client.id) return;
-    // O retângulo do PALCO já inclui o zoom e o deslocamento.
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    const pointer = pointerOnStage(event);
+    if (!pointer) return;
+    // Centro novo = ponteiro − onde foi pego; só depois os limites.
     const position = clampPosition(
-      ((event.clientX - rect.left) / rect.width) * 100,
-      ((event.clientY - rect.top) / rect.height) * 100,
+      pointer.x - grabOffset.current.x,
+      pointer.y - grabOffset.current.y,
       bounds,
     );
     setDrag({ id: client.id, ...position });

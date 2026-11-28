@@ -105,11 +105,12 @@ function PlanPin({
         aria-label={pinLabel(client, catalog, inFocus, number)}
         // Anima só translate (subir 2 px) e a cor da borda; a sombra fixa não
         // anima. No modo de edição o pin não sobe (o cadeado por cima ficaria
-        // desalinhado) e pr-9 reserva o lugar do cadeado (o nome trunca antes).
+        // desalinhado) e pr-10 (40 px) reserva o lugar do cadeado: 8 px da
+        // borda + 28 px do quadrado + folga (o nome trunca antes).
         className={`group relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-card px-3 text-left shadow-md shadow-black/40 transition-[translate,border-color] duration-150 ease-[var(--ease-out)] hover:border-accent focus-visible:border-accent ${
           inFocus || dragging ? "border-accent" : "border-border"
         } ${
-          editMode ? "pr-9" : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
+          editMode ? "pr-10" : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
         } ${draggable ? "cursor-grab touch-none select-none" : ""}`}
       >
         {/* Brilho roxo: a sombra já vem pronta e só a opacidade anima (barato,
@@ -148,7 +149,8 @@ function PlanPin({
       </button>
 
       {editMode && (
-        // Cadeado (24x24, ícone de 14 px). Apertar aqui também começa o
+        // Cadeado: quadrado de 28x28 (todo ele é a área de clique), ícone de
+        // 14 px. Hover e travado mudam só cores. Apertar aqui também começa o
         // arraste do pin, como em qualquer ponto do card; só conta como
         // clique se o ponteiro não andou além do limite de arraste (quem
         // decide é actions.lock). aria-disabled em vez de disabled: botão
@@ -167,8 +169,8 @@ function PlanPin({
           aria-pressed={client.locked}
           aria-disabled={busy || undefined}
           title={lockLabel}
-          className={`absolute top-1/2 right-2 flex size-6 -translate-y-1/2 touch-none items-center justify-center rounded transition-colors duration-150 select-none hover:text-accent-light aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
-            client.locked ? "text-foreground" : "text-muted"
+          className={`absolute top-1/2 right-2 flex size-7 -translate-y-1/2 touch-none items-center justify-center rounded-md border bg-white/5 transition-colors duration-150 select-none hover:border-accent/70 hover:bg-white/10 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
+            client.locked ? "border-white/30 text-foreground" : "border-white/15 text-muted"
           }`}
         >
           {client.locked ? (
