@@ -6,8 +6,9 @@ import { useState } from "react";
 import { ui } from "@/lib/ui";
 import { logout } from "@/services/api";
 
-// fullWidth: ocupa a largura toda (rodapé do menu lateral).
-export default function LogoutButton({ fullWidth = false }: { fullWidth?: boolean }) {
+// Ícone + "Sair", sem quebrar linha nem encolher (fica ao lado do nome no
+// rodapé do menu lateral).
+export default function LogoutButton() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -24,7 +25,7 @@ export default function LogoutButton({ fullWidth = false }: { fullWidth?: boolea
 
   return (
     <button type="button" onClick={handleClick} disabled={busy}
-      className={`${ui.buttonGhost} ${fullWidth ? "w-full" : ""}`}
+      className={`${ui.buttonGhost} shrink-0 whitespace-nowrap`}
     >
       <LogOut aria-hidden="true" className="h-4 w-4" />
       {busy ? "Saindo..." : "Sair"}

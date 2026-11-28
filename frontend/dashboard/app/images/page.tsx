@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import ImageCard from "@/components/ImageCard";
+import ImageList from "@/components/ImageList";
 import PageHeader from "@/components/PageHeader";
 import { fetchImages, fetchSettings } from "@/services/api";
 import { canManage } from "@/lib/permissions";
@@ -32,16 +32,11 @@ export default async function ImagesPage() {
       {images.length === 0 ? (
         <p className="text-muted">Nenhuma imagem cadastrada.</p>
       ) : (
-        <div className={ui.cardGrid}>
-          {images.map((image) => (
-            <ImageCard
-              key={image.id}
-              image={image}
-              isStandby={image.id === settings.standbyImageId}
-              canManage={manage}
-            />
-          ))}
-        </div>
+        <ImageList
+          images={images}
+          standbyImageId={settings.standbyImageId}
+          canManage={manage}
+        />
       )}
     </section>
   );

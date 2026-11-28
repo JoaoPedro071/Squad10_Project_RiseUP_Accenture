@@ -167,10 +167,16 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
           </ul>
         </nav>
 
-        <div className="shrink-0 border-t border-border p-4">
-          <p className="truncate text-sm font-bold">{user.name}</p>
-          <p className="mb-3 text-xs text-muted">{roleLabel[user.role]}</p>
-          <LogoutButton fullWidth />
+        {/* Rodapé: um único bloco com nome e perfil à esquerda (o nome trunca)
+            e Sair à direita, centralizados na vertical. */}
+        <div className="shrink-0 border-t border-border p-3">
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold">{user.name}</p>
+              <p className="truncate text-xs text-muted">{roleLabel[user.role]}</p>
+            </div>
+            <LogoutButton />
+          </div>
         </div>
       </div>
     </>

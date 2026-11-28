@@ -1,12 +1,12 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { matches } from "@/lib/search";
-import { inputClass, ui } from "@/lib/ui";
+import { ui } from "@/lib/ui";
 import type { Experience } from "@/types/api";
 import ExperienceCard from "./ExperienceCard";
+import SearchField from "./SearchField";
 
 type ExperienceListProps = {
   tabs: ReactNode; // abas Ativas/Inativas (links da página do servidor)
@@ -32,23 +32,14 @@ export default function ExperienceList({
     <>
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         {tabs}
-        <div className="relative md:w-80">
-          <label htmlFor="experience-search" className="sr-only">
-            Buscar experiência pelo título ou descrição
-          </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
-          />
-          <input
-            id="experience-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar experiência..."
-            className={`${inputClass()} pl-9`}
-          />
-        </div>
+        <SearchField
+          id="experience-search"
+          label="Buscar experiência pelo título ou descrição"
+          placeholder="Buscar experiência..."
+          value={query}
+          onChange={setQuery}
+          className="md:w-80"
+        />
       </div>
 
       {experiences.length === 0 ? (

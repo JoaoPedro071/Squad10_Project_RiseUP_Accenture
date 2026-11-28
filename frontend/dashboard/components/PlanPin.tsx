@@ -81,7 +81,10 @@ function PlanPin({
   actions,
 }: PlanPinProps) {
   const draggable = editMode && !client.locked;
-  const lockLabel = `${client.locked ? "Destravar" : "Travar"} posição de ${client.name}`;
+  // Texto fixo: o estado fica no aria-pressed (true = travada). O title
+  // acrescenta o estado para quem usa mouse.
+  const lockLabel = `Trava de posição de ${client.name}`;
+  const lockTitle = `${lockLabel} (${client.locked ? "travada" : "livre"})`;
 
   return (
     // Contêiner relativo (já é absolute): o card e o cadeado são IRMÃOS, sem
@@ -168,7 +171,7 @@ function PlanPin({
           aria-label={lockLabel}
           aria-pressed={client.locked}
           aria-disabled={busy || undefined}
-          title={lockLabel}
+          title={lockTitle}
           className={`absolute top-1/2 right-2 flex size-7 -translate-y-1/2 touch-none items-center justify-center rounded-md border bg-white/5 transition-colors duration-150 select-none hover:border-accent/70 hover:bg-white/10 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
             client.locked ? "border-white/30 text-foreground" : "border-white/15 text-muted"
           }`}
