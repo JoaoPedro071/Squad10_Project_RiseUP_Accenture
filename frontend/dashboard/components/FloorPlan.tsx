@@ -1,17 +1,12 @@
 "use client";
 
-import {
-  Check,
-  Focus,
-  Lock,
-  LockOpen,
-  Move,
-  TriangleAlert,
-} from "lucide-react";
+import { Check, Lock, LockOpen, Monitor, Move, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useBoard } from "@/hooks/useBoard";
 import { contentLabel } from "@/lib/content";
+import type { Catalog } from "@/lib/content";
+import { statusConfig } from "@/lib/status";
 import { ui } from "@/lib/ui";
 import type { Client, Experience, FocusState, Image } from "@/types/api";
 import BoardToolbar from "./BoardToolbar";
@@ -19,17 +14,40 @@ import FocusBanner from "./FocusBanner";
 import FocusModal from "./FocusModal";
 import LockModal from "./LockModal";
 import ScreenModal from "./ScreenModal";
-import StatusBadge from "./StatusBadge";
+import StatusDot from "./StatusDot";
 
 const KEY_STEP = 2; // % por seta; com Shift anda 10
 const LOCKED_MESSAGE =
   "Esta tela está travada. Use o botão de trava no card para destravar.";
 
-// Tamanhos que acompanham a largura da tela (mínimo, ideal, máximo).
-const CARD_WIDTH = "clamp(8.5rem, 13vw, 18rem)";
-const nameText = "text-[clamp(0.85rem,1.1vw,1.5rem)] font-bold leading-tight";
-const detailText = "text-[clamp(0.7rem,0.9vw,1.2rem)]";
-const cardPadding = "p-[clamp(0.5rem,0.8vw,1.1rem)]";
+// Pin do protótipo: ~176 px de largura (entre 160 e 208 px) e 64 px de altura.
+const PIN_WIDTH = "clamp(10rem, 13vw, 13rem)";
+
+// Linha de baixo do pin: o conteúdo quando Em uso; senão, o nome do estado.
+function pinSubtitle(client: Client, catalog: Catalog): string {
+  if (client.status === "busy") return contentLabel(client, catalog);
+  if (client.status === "error") return "Erro de orientação";
+  return statusConfig[client.status].label;
+}
+
+// Tudo o que o pin mostra, em texto (para o leitor de tela).
+function pinLabel(
+  client: Client,
+  catalog: Catalog,
+  inFocus: boolean,
+  number: number | undefined,
+): string {
+  const parts = [client.name];
+  if (client.status === "busy") parts.push(contentLabel(client, catalog));
+  parts.push(client.status === "error" ? "Erro de orientação" : statusConfig[client.status].label);
+  if (inFocus) parts.push("em foco");
+  // Desligada ou em pausa vencem o erro no estado, mas o aviso continua.
+  if (client.orientationMismatch && client.status !== "error") {
+    parts.push("orientação incorreta");
+  }
+  if (number !== undefined) parts.push(`número ${number}`);
+  return parts.join(", ");
+}
 
 // Mantém o marcador inteiro dentro do container.
 const clamp = (value: number) => Math.min(95, Math.max(5, value));
@@ -236,6 +254,8 @@ export default function FloorPlan({
           const draggable = editMode && !client.locked;
           const dragging = drag?.id === client.id;
           const number = board.numbers?.[client.id];
+          const inFocus = focus?.clientId === client.id;
+          const catalog = { experiences, images };
 
           return (
             <div
@@ -243,13 +263,11 @@ export default function FloorPlan({
               style={{
                 left: `${position.x}%`,
                 top: `${position.y}%`,
-                width: CARD_WIDTH,
+                width: PIN_WIDTH,
               }}
-              className={`absolute flex max-w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border bg-card ${
-                focus?.clientId === client.id
-                  ? "border-accent"
-                  : "border-border"
-              } ${dragging ? "z-10 shadow-lg shadow-accent/20" : ""}`}
+              className={`absolute flex max-w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col ${
+                dragging ? "z-10" : ""
+              }`}
             >
               <button
                 type="button"
@@ -260,37 +278,46 @@ export default function FloorPlan({
                 onPointerCancel={handlePointerCancel}
                 onKeyDown={(e) => handleKeyDown(e, client)}
                 aria-haspopup={editMode ? undefined : "dialog"}
-                className={`interactive flex min-h-11 w-full flex-col items-start gap-1 rounded-md ${cardPadding} text-left hover:bg-accent/10 ${
-                  draggable ? "cursor-grab touch-none select-none" : ""
-                }`}
+                aria-label={pinLabel(client, catalog, inFocus, number)}
+                // Transição própria: "interactive" não anima o translate (subir 2 px).
+                // No modo de edição a trava fica colada embaixo e o pin não sobe.
+                className={`relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-card px-3 text-left transition-[translate,border-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:border-accent hover:shadow-lg hover:shadow-accent/30 focus-visible:border-accent focus-visible:shadow-lg focus-visible:shadow-accent/30 ${
+                  inFocus || dragging ? "border-accent" : "border-border"
+                } ${
+                  dragging ? "shadow-lg shadow-accent/30" : "shadow-md shadow-black/40"
+                } ${
+                  editMode
+                    ? "rounded-b-none"
+                    : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
+                } ${draggable ? "cursor-grab touch-none select-none" : ""}`}
               >
-                <span className="flex w-full items-start justify-between gap-1">
-                  <StatusBadge status={client.status} size="sm" />
-                  {number !== undefined && (
-                    <span className="rounded-md bg-accent px-2 text-lg leading-7 font-bold text-white">
-                      <span className="sr-only">Número </span>
-                      {number}
-                    </span>
-                  )}
-                </span>
-                <span className={nameText}>{client.name}</span>
-                <span className={`${detailText} text-muted`}>
-                  {contentLabel(client, { experiences, images })}
+                <StatusDot status={client.status} pulse />
+                <Monitor
+                  aria-hidden="true"
+                  strokeWidth={1.5}
+                  className="h-[22px] w-[22px] shrink-0 text-foreground"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm leading-tight font-bold">
+                    {client.name}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-muted">
+                    {pinSubtitle(client, catalog)}
+                  </span>
                 </span>
                 {client.orientationMismatch && (
-                  <span
-                    className={`${detailText} flex items-center gap-1 text-status-error`}
-                  >
-                    <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />
-                    Orientação incorreta
-                  </span>
+                  <TriangleAlert
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 shrink-0 text-status-error"
+                  />
                 )}
-                {focus?.clientId === client.id && (
+                {number !== undefined && (
+                  // Modo de identificação (o número também está no aria-label).
                   <span
-                    className={`${detailText} flex items-center gap-1 text-accent-light`}
+                    aria-hidden="true"
+                    className="absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white"
                   >
-                    <Focus aria-hidden="true" className="h-3.5 w-3.5" />
-                    Em foco
+                    {number}
                   </span>
                 )}
               </button>
@@ -300,7 +327,7 @@ export default function FloorPlan({
                   type="button"
                   onClick={() => setLockTargetId(client.id)}
                   disabled={board.busyId === client.id}
-                  className={`interactive flex min-h-11 w-full items-center gap-1.5 rounded-b-md border-t border-border px-[clamp(0.5rem,0.8vw,1.1rem)] text-left ${detailText} hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50`}
+                  className="interactive flex min-h-11 w-full items-center gap-1.5 rounded-b-md border border-t-0 border-border bg-card px-3 text-left text-xs hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {client.locked ? (
                     <Lock
