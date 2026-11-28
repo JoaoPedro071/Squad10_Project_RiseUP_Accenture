@@ -6,6 +6,7 @@ const buttonBase =
 // Mesma altura (44 px), com menos recuo e texto menor; nunca quebra linha.
 const buttonCompactBase =
   "interactive inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50";
+const primaryColors = "bg-accent text-white hover:bg-accent-hover";
 
 export const ui = {
   /** Coluna da página: a mesma no cabeçalho e no conteúdo (alinha logo e títulos). */
@@ -14,7 +15,10 @@ export const ui = {
   cardGrid: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
 
   /** Ação principal da tela (uma por área). */
-  buttonPrimary: `${buttonBase} bg-accent text-white hover:bg-accent-hover`,
+  buttonPrimary: `${buttonBase} ${primaryColors}`,
+  /** Botão de criar da linha de ferramentas: 44 px de altura (igual à busca).
+   * No celular é um quadrado só com o "+"; a partir de sm mostra o texto. */
+  buttonCreate: `interactive inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md text-sm font-bold whitespace-nowrap sm:w-auto sm:px-4 ${primaryColors}`,
   /** Ações secundárias (Cancelar, Editar...). */
   buttonSecondary: `${buttonBase} border border-border bg-card text-foreground hover:border-accent-light/60 hover:bg-accent/10`,
   /** Ações discretas em barras e menus. */

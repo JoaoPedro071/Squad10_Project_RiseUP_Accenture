@@ -1,7 +1,7 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { useBoard } from "@/hooks/useBoard";
 import { matches } from "@/lib/search";
 import { statusConfig, statusOrder } from "@/lib/status";
@@ -11,8 +11,10 @@ import BoardToolbar from "./BoardToolbar";
 import ClientCard from "./ClientCard";
 import FocusBanner from "./FocusBanner";
 import FocusModal from "./FocusModal";
+import ListToolbar from "./ListToolbar";
 import MetricCard from "./MetricCard";
 import ScreenModal from "./ScreenModal";
+import SearchField from "./SearchField";
 
 type ClientsBoardProps = {
   initialClients: Client[];
@@ -20,6 +22,7 @@ type ClientsBoardProps = {
   experiences: Experience[];
   images: Image[];
   canManage: boolean; // Coordenação: renomear e remover nos detalhes da tela
+  action?: ReactNode; // botão "Nova tela" (só Coordenação)
 };
 
 export default function ClientsBoard({
@@ -28,6 +31,7 @@ export default function ClientsBoard({
   experiences,
   images,
   canManage,
+  action,
 }: ClientsBoardProps) {
   const board = useBoard(initialClients, initialFocus);
   const { clients, focus } = board;
@@ -74,43 +78,39 @@ export default function ClientsBoard({
         />
       </section>
 
-      <div className="mb-4 flex flex-col gap-3 md:flex-row">
-        <div className="relative flex-1">
-          <label htmlFor="screen-search" className="sr-only">
-            Buscar tela pelo nome
-          </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
-          />
-          <input
+      {/* Filtro de estado à esquerda; busca e "Nova tela" à direita. */}
+      <ListToolbar
+        filters={
+          <div className="md:w-60">
+            <label htmlFor="screen-status" className="sr-only">
+              Filtrar por estado
+            </label>
+            <select
+              id="screen-status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as ScreenStatus | "all")}
+              className={inputClass()}
+            >
+              <option value="all">Todos os estados</option>
+              {statusOrder.map((status) => (
+                <option key={status} value={status}>
+                  {statusConfig[status].label}
+                </option>
+              ))}
+            </select>
+          </div>
+        }
+        search={
+          <SearchField
             id="screen-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            label="Buscar tela pelo nome"
             placeholder="Buscar tela..."
-            className={`${inputClass()} pl-9`}
+            value={query}
+            onChange={setQuery}
           />
-        </div>
-        <div className="md:w-60">
-          <label htmlFor="screen-status" className="sr-only">
-            Filtrar por estado
-          </label>
-          <select
-            id="screen-status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as ScreenStatus | "all")}
-            className={inputClass()}
-          >
-            <option value="all">Todos os estados</option>
-            {statusOrder.map((status) => (
-              <option key={status} value={status}>
-                {statusConfig[status].label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        }
+        action={action}
+      />
 
       <BoardToolbar
         message={board.message}

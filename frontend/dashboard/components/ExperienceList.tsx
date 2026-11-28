@@ -6,6 +6,7 @@ import { matches } from "@/lib/search";
 import { ui } from "@/lib/ui";
 import type { Experience } from "@/types/api";
 import ExperienceCard from "./ExperienceCard";
+import ListToolbar from "./ListToolbar";
 import SearchField from "./SearchField";
 
 type ExperienceListProps = {
@@ -14,6 +15,7 @@ type ExperienceListProps = {
   inUseCounts: Record<string, number>; // telas com cada experiência atribuída
   canManage: boolean;
   emptyMessage: string; // aba sem nenhuma experiência
+  action?: ReactNode; // botão "Nova experiência" (só Coordenação)
 };
 
 // Grade de experiências com busca por título e descrição (no navegador,
@@ -24,23 +26,26 @@ export default function ExperienceList({
   inUseCounts,
   canManage,
   emptyMessage,
+  action,
 }: ExperienceListProps) {
   const [query, setQuery] = useState("");
   const shown = experiences.filter((e) => matches(query, e.title, e.description));
 
   return (
     <>
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        {tabs}
-        <SearchField
-          id="experience-search"
-          label="Buscar experiência pelo título ou descrição"
-          placeholder="Buscar experiência..."
-          value={query}
-          onChange={setQuery}
-          className="md:w-80"
-        />
-      </div>
+      <ListToolbar
+        filters={tabs}
+        search={
+          <SearchField
+            id="experience-search"
+            label="Buscar experiência pelo título ou descrição"
+            placeholder="Buscar experiência..."
+            value={query}
+            onChange={setQuery}
+          />
+        }
+        action={action}
+      />
 
       {experiences.length === 0 ? (
         <p className="text-muted">{emptyMessage}</p>
