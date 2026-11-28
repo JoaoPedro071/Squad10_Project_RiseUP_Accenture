@@ -10,7 +10,7 @@ Requer o [uv](https://docs.astral.sh/uv/). Ele usa o Python 3.12 (`.python-versi
 uv sync                                         # cria o .venv e instala tudo
 uv run python manage.py create-user --email voce@exemplo.com --name "Seu Nome" --role coordination
 uv run uvicorn main:app --reload --port 8000
-uv run pytest                                   # 132 testes
+uv run pytest                                   # 134 testes
 ```
 
 Dependências: `uv add <pacote>` (app) ou `uv add --dev <pacote>` (só desenvolvimento). Sempre commite o `pyproject.toml` junto com o `uv.lock`.
@@ -151,7 +151,11 @@ Só aceita itens existentes e ativos, recusa `displayImg: true` sem imagem e é 
 
 ### Sinal de vida (`POST /api/clients/{id}/heartbeat`)
 
-Pelo WebSocket (ou por esta rota), o player envia a cada ~5 s a orientação atual da máquina (`"landscape"` ou `"portrait"`, obrigatória) e, opcionalmente, a resolução (`"1920x1080"`). Responde 204, sem corpo.
+Pelo WebSocket (ou por esta rota), o player envia a orientação atual da tela (`"landscape"` ou `"portrait"`, obrigatória) e, opcionalmente, a resolução (`"LARGURAxALTURA"`, inteiros de 1 a 20000, ex.: `"1920x1080"`). Ele envia ao conectar, a cada ~5 s e logo depois de a tela girar. Responde 204, sem corpo.
+
+- **Rota:** orientação inválida → 422 "Orientação inválida"; resolução inválida → 422 "Resolução inválida".
+- **WebSocket:** orientação inválida → a mensagem é ignorada e registrada no log (a conexão continua); resolução inválida → só ela é ignorada (fica a anterior) e é registrada no log.
+- Sem resolução, vale a última informada. Os dados ficam **só em memória** (não vão para o banco) e o dashboard só é avisado quando algo muda.
 
 ### O que a tela exibe (`GET /api/clients/{id}/display`)
 
@@ -177,7 +181,7 @@ O player envia pelo mesmo canal:
 
 | Mensagem | Efeito |
 |---|---|
-| `{"type": "heartbeat", "orientation", "resolution?"}` (a cada ~5 s) | Sinal de vida, igual ao `POST /heartbeat` |
+| `{"type": "heartbeat", "orientation", "resolution?"}` (ao conectar, a cada ~5 s e logo depois de girar) | Sinal de vida, igual ao `POST /heartbeat` |
 | `{"type": "ack", "version": n}` | Confirma que exibiu a mudança; o dashboard recebe `{"type": "ack", "clientId", "version"}` e mostra "Concluído" |
 
 - Toda alteração bem-sucedida (`POST`, `PUT` ou `DELETE` em `/api`) avisa as telas afetadas e o dashboard. A tela que teve o conteúdo trocado sempre recebe o aviso, para poder confirmar.
