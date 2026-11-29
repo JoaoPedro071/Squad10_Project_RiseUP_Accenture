@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from config import CORS_ORIGINS
 from errors import register_error_handlers
-from routers import auth, clients, experiences, focus, images, settings, ws
+from routers import ai, auth, clients, experiences, focus, images, settings, ws
 from services.realtime import hub, run_ticker
 
 logger = logging.getLogger(__name__)
@@ -49,6 +49,7 @@ async def notify_realtime(request: Request, call_next):
         request.method in WRITE_METHODS
         and path.startswith("/api/")
         and not path.startswith("/api/auth/")
+        and path != "/api/ai/chat"  # conversa nao altera nada (so a confirmacao altera)
         and response.status_code < 400
     ):
         match = CONTENT_PATH.match(path)
@@ -68,6 +69,7 @@ app.include_router(images.router)
 app.include_router(settings.router)
 app.include_router(clients.router)
 app.include_router(focus.router)
+app.include_router(ai.router)
 app.include_router(ws.router)
 
 
