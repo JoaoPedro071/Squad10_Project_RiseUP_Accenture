@@ -31,6 +31,12 @@ Copie `env.example` para `.env` (o `.env` nunca deve ser commitado).
 | `DATABASE_URL` | `sqlite:///./experience-manager.db` | Banco de dados. Para Postgres, basta trocar a URL |
 | `SESSION_HOURS` | `12` | Horas até a sessão de login expirar |
 | `COOKIE_SECURE` | `false` | `true` = cookie de sessão só por HTTPS (sempre ligado em `production`) |
+| `GEMINI_API_KEY` | vazio | Chave do Gemini (Google AI Studio, camada gratuita). Vazio = assistente desligado |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | Modelo usado (camada gratuita). Não use o `gemini-4-neon`: é só pago |
+| `GEMINI_THINKING_LEVEL` | `LOW` | Raciocínio do modelo: `LOW`, `MEDIUM`, `HIGH` ou `XHIGH`. Vazio usa o padrão do modelo (`HIGH`, mais lento e mais caro) |
+| `AI_TIMEOUT_SECONDS` | `10` | Tempo máximo esperando a IA responder |
+| `AI_REQUESTS_PER_MINUTE` | `10` | Pedidos por minuto por pessoa (protege a cota gratuita) |
+| `AI_PROPOSAL_TTL_SECONDS` | `300` | Quanto tempo uma proposta da IA espera pela confirmação |
 
 Se o front for aberto por outro endereço (IP da máquina, outra porta), acrescente-o em `CORS_ORIGINS`.
 
@@ -120,6 +126,11 @@ Quem pode: **Login** = qualquer pessoa logada; **Coord.** = só Coordenação; *
 | `GET /api/focus` | Login | n/a | `{focus, clients}` | n/a |
 | `POST /api/focus` | Login | `{clientId}` | 201 `{focus, clients}` | 404, 422 (tela desligada), 409 (já ativo) |
 | `DELETE /api/focus` | Login | n/a | `{focus: null, clients}` | n/a |
+| `GET /api/ai/status` | Login | n/a | `{enabled, model}` | n/a |
+| `POST /api/ai/chat` | Login | `{message, history?}` | `{reply, proposal, rejected}` | 422, 429, 503 |
+| `POST /api/ai/proposals/{id}/confirm` | Login | n/a | `{results, clients, focus}` | 404 (expirada), 409 (situação mudou) |
+| `POST /api/ai/proposals/{id}/cancel` | Login | n/a | 204 | n/a |
+| `GET /api/ai/events` | Coord. | `?limit=50` | registro de auditoria | n/a |
 | `POST /api/clients/identify` | Login | n/a | `{seconds, numbers}` | n/a |
 | `POST /api/clients/{id}/heartbeat` | Aberta (o player usa o WebSocket) | `{orientation, resolution?}` | 204 | 422, 404 |
 | `GET /api/clients/{id}/display` | Aberta (o player usa o WebSocket) | n/a | `DisplayState` (`no-store`) | 404 |
@@ -248,21 +259,41 @@ export type Settings = { standbyImageId: string | null };
 
 Rótulos usados na interface: `busy` Em uso · `standby` Disponível · `paused` Em pausa · `error` Erro · `off` Desligada (sempre com ícone e texto, nunca só cor).
 
+## Assistente de IA (Gemini)
+
+A IA **propõe**, a pessoa **confirma** e o back-end **valida** antes de executar. Nada muda enquanto não houver confirmação.
+
+```
+mensagem -> Gemini (com os DADOS ATUAIS) -> pedidos de função
+         -> conferência no servidor (telas, experiências e imagens existem e estão ativas?)
+         -> PROPOSTA (texto gerado pelo servidor, não pelo modelo)
+         -> a pessoa confirma -> revalida -> executa -> avisa as telas em tempo real
+```
+
+- **Ações possíveis:** exibir experiência, exibir imagem, remover conteúdo, iniciar e encerrar o Modo foco (o que o perfil Apoio já pode fazer).
+- **Garantias:** só ids reais e ativos; proposta guardada no servidor (o navegador só conhece o id); expira em 5 min; vale uma única vez; só quem pediu confirma; se a situação mudar, nada é aplicado; limite de pedidos por minuto.
+- **Se a IA falhar** (sem chave, cota, tempo esgotado): a API responde 503 ou 429 com mensagem clara e o painel segue funcionando.
+- **Prompts:** `prompts/assistente.system.md` (versão e histórico em `prompts/CHANGELOG.md`).
+- **Auditoria:** cada conversa, confirmação e erro vai para a tabela `ai_events`, com a versão do prompt e os tokens usados (`GET /api/ai/events`).
+- **Testar com o Gemini real:** crie uma chave em aistudio.google.com, coloque `GEMINI_API_KEY` no `.env` e rode `uv run --env-file .env python manage.py ai-check`.
+- **Subir a API com a chave:** `uv run --env-file .env uvicorn main:app --reload --port 8000`.
+
 ## Estrutura
 
 ```
 pyproject.toml     dependências (uv) e configuração do pytest
 uv.lock            versões exatas das dependências (gerado pelo uv)
 main.py            app, CORS, routers e aviso em tempo real após cada alteração
-manage.py          comandos de terminal (create-user)
+manage.py          comandos de terminal (create-user, ai-check)
 dependencies.py    quem está logado e o que o perfil pode fazer
-config.py          variáveis de ambiente (APP_ENV, CORS_ORIGINS, HEARTBEAT_TIMEOUT_SECONDS, DATABASE_URL, SESSION_HOURS, COOKIE_SECURE)
+config.py          variáveis de ambiente (ver tabela acima)
 errors.py          formatos de erro que o front espera
 routers/           auth.py (login), experiences.py, images.py, settings.py, clients.py (telas), focus.py, ws.py (WebSocket)
 schemas/           formatos dos dados (Pydantic, JSON em camelCase)
 db/                conexão e tabelas do banco (SQLAlchemy)
 models/            store (banco + sinal de vida em memória) e seed
-services/          validation.py, realtime.py (conexões WebSocket), auth.py (senhas, tokens e limite de tentativas) e ai_service.py no futuro
+services/          validation.py, realtime.py (WebSocket), auth.py (senhas e tokens), content.py (troca de conteúdo) e ai/ (assistente)
+prompts/           prompts da IA versionados (o que está aqui é o que roda) e CHANGELOG.md
 tests/             pytest
 ```
 
@@ -273,4 +304,4 @@ Observação: o documento de arquitetura previa `monitors.py` e `assignments.py`
 1. Postgres no deploy (trocar `DATABASE_URL`) e migrações com Alembic.
 2. Pareamento das telas por código, com token por tela (substitui o `?client=` e fecha as rotas do player).
 3. Tela de gestão de usuários no dashboard (hoje, só pelo `manage.py`).
-4. IA: `POST /api/ai/command`, sempre com prévia e confirmação do usuário.
+4. Tela do assistente no dashboard (chat com cartão de confirmação) e data da última troca de conteúdo por tela, para a pergunta "qual conteúdo está mais desatualizado?".

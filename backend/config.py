@@ -50,3 +50,19 @@ DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./experience-manager.db
 SESSION_HOURS: float = float(os.getenv("SESSION_HOURS", "12"))
 # Cookie so por HTTPS. Ligado sempre em producao; em desenvolvimento (http://localhost) fica desligado.
 COOKIE_SECURE: bool = APP_ENV == "production" or os.getenv("COOKIE_SECURE", "").lower() == "true"
+
+# --- assistente de IA (Gemini, camada gratuita) ---
+# A chave NUNCA vai para o repositorio: fica so no ambiente do servidor (.env).
+# Sem chave, o assistente fica desligado e o resto do sistema segue normal.
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip()
+# Quanto o modelo "pensa" antes de responder: LOW, MEDIUM, HIGH ou XHIGH. O padrao do
+# Gemini 4 Hydrogen e HIGH (lento e gasta mais tokens); para escolher uma funcao,
+# LOW basta. Vazio = nao envia o parametro (usa o padrao do modelo).
+GEMINI_THINKING_LEVEL: str = os.getenv("GEMINI_THINKING_LEVEL", "LOW").strip().upper()
+# Tempo maximo esperando a IA responder (depois disso o painel segue sem ela).
+AI_TIMEOUT_SECONDS: float = float(os.getenv("AI_TIMEOUT_SECONDS", "10"))
+# Limite por pessoa, para nao gastar a cota gratuita com repeticoes.
+AI_REQUESTS_PER_MINUTE: int = int(os.getenv("AI_REQUESTS_PER_MINUTE", "10"))
+# Quanto tempo uma proposta da IA espera pela confirmacao.
+AI_PROPOSAL_TTL_SECONDS: float = float(os.getenv("AI_PROPOSAL_TTL_SECONDS", "300"))

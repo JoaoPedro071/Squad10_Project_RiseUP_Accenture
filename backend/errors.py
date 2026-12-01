@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from services.ai.provider import AIError
 from services.validation import validate_client, validate_experience, validate_image
 
 # Rotas de cadastro que respondem com erro por campo mesmo quando o corpo
@@ -39,6 +40,12 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             {"error": exc.message}, status_code=exc.status_code, headers=exc.headers
         )
+
+    @app.exception_handler(AIError)
+    async def ai_error_handler(_: Request, exc: AIError):
+        # Cota gratuita estourada: 429. Qualquer outra falha da IA: 503 (o painel segue funcionando).
+        status = 429 if exc.kind == "quota" else 503
+        return JSONResponse({"error": exc.message}, status_code=status)
 
     @app.exception_handler(FieldValidationError)
     async def field_error_handler(_: Request, exc: FieldValidationError):

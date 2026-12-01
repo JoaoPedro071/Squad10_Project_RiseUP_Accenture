@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from config import DATABASE_URL, HEARTBEAT_TIMEOUT_SECONDS, SESSION_HOURS
 from db.database import Base, create_tables, make_engine
 from db.tables import (
+    AiEventRow,
     ClientRow,
     ExperienceRow,
     FocusRow,
@@ -28,6 +29,7 @@ from db.tables import (
     UserRow,
 )
 from models.seed import ONLINE_AT_START, seed_clients, seed_database
+from schemas.ai import AiEvent
 from schemas.client import Client
 from schemas.display import (
     DisplayExperience,
@@ -517,4 +519,37 @@ class Store:
                 s.commit()
 
     
+
+    # --- assistente de IA: registro do que foi pedido, proposto e confirmado ---
+    def add_ai_event(self, user_id: str | None, kind: str, data: dict) -> None:
+        with self._session() as s:
+            s.add(
+                AiEventRow(
+                    id=f"ai-{uuid.uuid4().hex[:10]}",
+                    created_at=self._clock().timestamp(),
+                    user_id=user_id,
+                    kind=kind,
+                    data=data,
+                )
+            )
+            s.commit()
+
+    def list_ai_events(self, limit: int = 50) -> list[AiEvent]:
+        """Mais recentes primeiro."""
+        with self._session() as s:
+            rows = s.scalars(
+                select(AiEventRow).order_by(AiEventRow.pk.desc()).limit(limit)
+            ).all()
+            return [
+                AiEvent(
+                    id=row.id,
+                    created_at=datetime.fromtimestamp(row.created_at, timezone.utc),
+                    user_id=row.user_id,
+                    kind=row.kind,
+                    data=row.data,
+                )
+                for row in rows
+            ]
+
+
 store = Store()
