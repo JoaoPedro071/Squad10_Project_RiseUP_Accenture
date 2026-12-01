@@ -1,6 +1,6 @@
 """Monta os DADOS ATUAIS que o modelo enxerga: telas, experiencias, imagens e foco.
 
-Tudo que vem do cadastro (nomes, titulos, tags) passa por limpeza: sao DADOS,
+Tudo que vem do cadastro (nomes e titulos) passa por limpeza: sao DADOS,
 nunca instrucoes. Quebras de linha e simbolos de formatacao sao removidos para
 dificultar texto malicioso escondido num titulo.
 """
@@ -15,12 +15,6 @@ STATUS_LABEL = {
     "off": "desligada (sem sinal)",
 }
 ORIENTATION_LABEL = {"landscape": "paisagem", "portrait": "retrato", "any": "qualquer"}
-SECTOR_LABEL = {
-    "finance": "Financeiro",
-    "retail": "Varejo",
-    "emerging_tech": "Tecnologias Emergentes",
-    "other": "Outro",
-}
 
 
 def clean(text: object, limit: int = 80) -> str:
@@ -49,14 +43,12 @@ def build_context() -> str:
         )
 
     lines.append("")
-    lines.append("EXPERIÊNCIAS ATIVAS (id | título | setores | tags | orientação)")
+    lines.append("EXPERIÊNCIAS ATIVAS (id | título | descrição | orientação)")
     for e in experiences.values():
         if not e.active:
             continue
-        sectors = ", ".join(SECTOR_LABEL.get(s, s) for s in e.sectors) or "-"
-        tags = ", ".join(clean(t, 30) for t in e.tags) or "-"
         lines.append(
-            f"{e.id} | {clean(e.title)} | {sectors} | {tags} | "
+            f"{e.id} | {clean(e.title)} | {clean(e.description, 100)} | "
             f"{ORIENTATION_LABEL.get(e.orientation, e.orientation)}"
         )
 

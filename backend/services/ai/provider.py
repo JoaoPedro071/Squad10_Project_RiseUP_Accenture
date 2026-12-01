@@ -58,14 +58,20 @@ class AIProvider(Protocol):
 class GeminiProvider:
     """Gemini via API REST (camada gratuita do Google AI Studio)."""
 
-    def __init__(self, api_key: str, model: str, timeout: float) -> None:
+    def __init__(
+        self, api_key: str, model: str, timeout: float, thinking_level: str = ""
+    ) -> None:
         self._api_key = api_key
         self.model = model
         self._timeout = timeout
+        self._thinking_level = thinking_level
 
     @staticmethod
     def build_request(
-        system: str, messages: list[ChatMessage], tools: list[dict]
+        system: str,
+        messages: list[ChatMessage],
+        tools: list[dict],
+        thinking_level: str = "",
     ) -> dict:
         body: dict = {
             "system_instruction": {"parts": [{"text": system}]},
@@ -78,6 +84,8 @@ class GeminiProvider:
             ],
             "generationConfig": {"maxOutputTokens": 1024},
         }
+        if thinking_level:
+            body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": thinking_level}
         if tools:
             body["tools"] = [{"function_declarations": tools}]
             body["tool_config"] = {"function_calling_config": {"mode": "AUTO"}}
@@ -119,7 +127,7 @@ class GeminiProvider:
         self, system: str, messages: list[ChatMessage], tools: list[dict]
     ) -> AIReply:
         url = f"{GEMINI_BASE_URL}/models/{self.model}:generateContent"
-        body = self.build_request(system, messages, tools)
+        body = self.build_request(system, messages, tools, self._thinking_level)
         request = urllib.request.Request(
             url,
             data=json.dumps(body).encode("utf-8"),

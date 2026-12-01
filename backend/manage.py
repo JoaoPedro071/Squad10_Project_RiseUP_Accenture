@@ -38,15 +38,22 @@ def create_user(args: argparse.Namespace) -> int:
 
 def ai_check(_: argparse.Namespace) -> int:
     """Teste rapido da IA: texto simples e chamada de funcao (o que o assistente usa)."""
-    from config import AI_TIMEOUT_SECONDS, GEMINI_API_KEY, GEMINI_MODEL
+    from config import (
+        AI_TIMEOUT_SECONDS,
+        GEMINI_API_KEY,
+        GEMINI_MODEL,
+        GEMINI_THINKING_LEVEL,
+    )
     from services.ai.provider import AIError, ChatMessage, GeminiProvider
     from services.ai.tools import TOOLS
 
     if not GEMINI_API_KEY:
         print("GEMINI_API_KEY não definida. Coloque no .env e rode com --env-file .env")
         return 1
-    provider = GeminiProvider(GEMINI_API_KEY, GEMINI_MODEL, AI_TIMEOUT_SECONDS)
-    print(f"Modelo: {GEMINI_MODEL}")
+    provider = GeminiProvider(
+        GEMINI_API_KEY, GEMINI_MODEL, AI_TIMEOUT_SECONDS, GEMINI_THINKING_LEVEL
+    )
+    print(f"Modelo: {GEMINI_MODEL} | raciocínio: {GEMINI_THINKING_LEVEL or 'padrão do modelo'}")
     tests = [
         ("1/2 texto simples", "Responda apenas: ok", []),
         ("2/2 chamada de função", "Exiba a experiência exp-1 na tela cli-1.", TOOLS),

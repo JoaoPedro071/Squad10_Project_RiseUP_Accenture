@@ -4,7 +4,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 
-from config import AI_TIMEOUT_SECONDS, GEMINI_API_KEY, GEMINI_MODEL
+from config import (
+    AI_TIMEOUT_SECONDS,
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
+    GEMINI_THINKING_LEVEL,
+)
 from dependencies import COORDINATION, LOGGED, CurrentUser
 from models.store import store
 from schemas.ai import AiEvent, AiStatus, ChatRequest, ChatResponse, ConfirmResponse
@@ -20,7 +25,9 @@ def get_provider() -> AIProvider:
         raise AIError(
             "O assistente de IA não está configurado neste servidor.", kind="disabled"
         )
-    return GeminiProvider(GEMINI_API_KEY, GEMINI_MODEL, AI_TIMEOUT_SECONDS)
+    return GeminiProvider(
+        GEMINI_API_KEY, GEMINI_MODEL, AI_TIMEOUT_SECONDS, GEMINI_THINKING_LEVEL
+    )
 
 
 @router.get("/status", response_model=AiStatus)

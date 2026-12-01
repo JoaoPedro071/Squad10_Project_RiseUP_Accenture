@@ -23,9 +23,6 @@ class ExperienceRow(Base):
     url: Mapped[str]
     type: Mapped[str]
     orientation: Mapped[str]
-    # Listas guardadas como JSON (ex.: ["finance", "retail"]).
-    sectors: Mapped[list[str]] = mapped_column(JSON, default=list)
-    tags: Mapped[list[str]] = mapped_column(JSON, default=list)
     active: Mapped[bool] = mapped_column(default=True)
 
 
