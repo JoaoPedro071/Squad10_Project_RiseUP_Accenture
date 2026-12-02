@@ -1,0 +1,18 @@
+{$DASHBOARD_SITE} {
+    @backend path /api/* /ws/dashboard
+    handle @backend {
+        reverse_proxy api:8000
+    }
+    handle {
+        reverse_proxy dashboard:3000
+    }
+}
+
+{$PLAYER_SITE} {
+    handle /ws/player/* {
+        reverse_proxy api:8000
+    }
+    handle {
+        reverse_proxy player:3001
+    }
+}
