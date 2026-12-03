@@ -207,9 +207,7 @@
 
 /* Movimento (só do dashboard). */
 :root {
-  --motion-fast: 120ms;
-  --motion-base: 200ms;
-  --motion-slow: 320ms;
+  --motion-fast: 150ms; /* transições de hover e toque (utilitário interactive) */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Animações de entrada e saída (classes animate-* abaixo) */

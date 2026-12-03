@@ -62,16 +62,38 @@ Criar, renomear e remover telas aparecem na hora para todos, pelo WebSocket.
 
 Com o backend fora do ar ao abrir a página, aparece uma tela de erro com "Tentar novamente".
 
-## Marca Accenture
+## Design System
 
-- **Cores e fonte:** todas em `app/globals.css` (paleta oficial, modo escuro, sem azul). A fonte é Arial; para trocar pela Graphik, mude só `--font-brand`.
+Marca Accenture, com os mesmos tokens no dashboard e no player.
+
+- **Tokens:** em `app/globals.css`. O bloco de tokens é igual ao do player (`frontend/client-app/app/globals.css`): ao mudar um, mude o outro.
+  - **Primitivos (`acn-*`):** roxos oficiais (`#A100FF` e variações), preto, branco e os cinzas quentes derivados de `#96968C` e `#E6E6DC`. Use só quando nenhum semântico servir.
+  - **Semânticos:** o que os componentes usam (`background`, `surface`, `surface-elevated`, `border`, `foreground`, `foreground-secondary`, `action`, `action-text`, `focus`, `status-*`, `danger`, `warning`, `info`). Nada de cor solta (hex ou paleta padrão do Tailwind) nos componentes.
+  - **Escala de texto:** `text-micro`, `text-caption`, `text-body-sm`, `text-body`, `text-subtitle`, `text-title` e `text-display`, cada uma com o tamanho e o peso certos.
+- **Tema claro (só no dashboard):** Sistema, Claro ou Escuro no rodapé do menu, guardado no navegador (`localStorage`, chave `theme`). O atributo `data-theme` no `<html>` redefine os mesmos tokens semânticos (`app/globals.css`); um script no `<head>` aplica o tema antes da pintura, sem piscar (`lib/theme.ts`). O player é sempre escuro.
+- **Fonte:** Graphik (Regular 400, Medium 500, Semibold 600), arquivos em `app/fonts/`, carregada com `next/font/local` em `app/layout.tsx` (expõe `--font-graphik`, usada por `font-sans`). Títulos em Semibold e só com a primeira letra maiúscula.
+- **Marca:** arquivos oficiais em `public/brand/`, sem caixa em volta e sem mudar desenho ou cor. Símbolo ">" no cabeçalho e no menu (`BrandMark`); logo completo no login (`AccentureLogo`), branco no escuro e preto no claro. O favicon é o símbolo (`app/icon.svg`, `favicon.ico`, `apple-icon.png`).
 - **Estilos compartilhados:** `lib/ui.ts` (botões, campos, cards, etiquetas, modais). Use esses nomes em vez de repetir classes.
+- **Página `/design`:** referência viva, só para quem está logado e fora do menu. Mostra cores (com os valores dos dois temas), tipografia, botões, campos, estados, avisos, símbolo e logo usando os componentes reais. Os valores das cores ficam em `app/design/tokens.ts`; atualize junto com `app/globals.css`.
+- **Contraste:** AA em todos os textos, nos dois temas (4,5:1 ou mais); borda de campo e foco com 3:1 ou mais. Texto roxo usa `action-text`, porque `#A100FF` não tem contraste para texto no escuro.
 - **Layout:** o cabeçalho ocupa a largura toda (☰ e logo à esquerda); as páginas usam a coluna centralizada (`ui.container`), menos a planta, que ocupa a tela. Toda página usa o `PageHeader` (só título e subtítulo); o botão de criar fica na linha da busca (`ListToolbar`, `CreateAction` e `ui.buttonCreate`, com a mesma largura em todas as páginas). Nos cards com botões, o rodapé fica colado embaixo (`ui.cardFrame` e `ui.cardFooter`), na mesma altura em toda a linha.
 - **Desempenho:** sem desfoque de fundo (pesa a cada quadro) e animações só de `transform` e `opacity`. Na planta, cada pin só é redesenhado quando muda (`React.memo`), o zoom aplica no máximo uma mudança por quadro (`requestAnimationFrame`) e o `will-change` vale só durante os gestos.
 - **Ícones:** [lucide](https://lucide.dev). Os dos estados ficam em `lib/status.ts`.
 - **Estados das telas:** sempre ícone + texto + cor (`StatusBadge`, `StatusLegend`): Em uso, Disponível, Em pausa, Erro e Desligada.
-- **Logo provisório:** símbolo ">" oficial + "Experience Manager" (`components/BrandMark.tsx`). O logo completo entra quando houver a versão para fundo escuro.
 - **Acessibilidade:** contraste AA em todos os textos, foco visível, alvos de toque com 44 px e animações desligadas para quem prefere menos movimento.
+
+## Animações
+
+- **Princípios:** só `transform` e `opacity` (sem sombra, desfoque ou layout animados), entre 150 e 300 ms, com ease-out, sem biblioteca. Nenhuma animação atrasa um clique ou o fechamento de um modal.
+- **Movimento reduzido:** com "reduzir movimento" no sistema, as animações são desligadas e tudo aparece direto no estado final.
+- **Onde ficam:** classes e tempos em `app/globals.css` (`animate-fade-up`, `animate-fade-in`, `animate-zoom-in`, as saídas `-out`, `animate-pin-in`, `animate-status-bump` e o utilitário `interactive` dos botões). A entrada dos modais fica em `lib/ui.ts` (`ui.modalMotion`, já incluída em `ui.dialog`). A cascata dos cards e dos pins fica em `hooks/useIntroCascade.ts`.
+- **O que anima:**
+  - troca de página (só o conteúdo; o cabeçalho e o menu não);
+  - cards e métricas em cascata, só na primeira carga (a busca e o tempo real não reanimam);
+  - pins da planta em cascata ao abrir, sem reanimar com zoom, arraste ou tempo real;
+  - "pulo" da bolinha quando o estado da tela muda;
+  - entrada dos modais.
+- **Na planta:** a entrada da página é só opacidade, porque a planta e o zoom medem posições na tela, e um deslocamento atrapalharia essas medidas.
 
 ## Estrutura
 
