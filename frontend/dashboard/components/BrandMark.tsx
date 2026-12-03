@@ -56,13 +56,34 @@ export function AccentureLogo({ height = 32, className = "" }: { height?: number
   );
 }
 
-/** Marca do cabeçalho e do menu lateral: só o símbolo, sem caixa em volta,
- * numa área de 44 px (10 px de espaço livre em cada lado do símbolo de 24 px),
- * a mesma altura do botão de menu ao lado. */
-export default function BrandMark() {
+type BrandMarkProps = {
+  /** false: só o símbolo (onde o título não cabe). */
+  showName?: boolean;
+  /** Classes extras do título, ex.: "max-[300px]:sr-only" para escondê-lo
+   * em telas estreitas. Use sr-only (não hidden): escondido só da vista, o
+   * título continua sendo o nome acessível de quem usa a marca. */
+  nameClassName?: string;
+};
+
+/** Marca do cabeçalho e do menu lateral: símbolo ">" oficial + o título
+ * "Experience Manager", sem caixa nem fundo em volta. Altura de 44 px (a do
+ * botão de menu ao lado), 10 px de espaço livre antes do símbolo e entre o
+ * símbolo e o título. O título (16 px, ~163 px de largura) fica centrado na
+ * altura do símbolo (24 px, a mesma da linha do texto). Sem o título, o
+ * símbolo fica numa área de 44 x 44 px, como antes. */
+export default function BrandMark({ showName = true, nameClassName = "" }: BrandMarkProps) {
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+    <span
+      className={`flex h-11 shrink-0 items-center gap-2.5 ${showName ? "pl-2.5" : "w-11 justify-center"}`}
+    >
       <GreaterThan size={24} eager />
+      {showName && (
+        <span
+          className={`text-body font-semibold whitespace-nowrap text-foreground ${nameClassName}`}
+        >
+          Experience Manager
+        </span>
+      )}
     </span>
   );
 }

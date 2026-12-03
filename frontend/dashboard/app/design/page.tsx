@@ -257,9 +257,13 @@ export default async function DesignPage() {
         <div className="grid gap-4 md:grid-cols-2">
           <div className={`${ui.card} flex flex-col items-start gap-4`}>
             {/* Sem caixa em volta, como no cabeçalho. */}
-            <BrandMark />
+            <div className="flex flex-wrap items-center gap-6">
+              <BrandMark />
+              <BrandMark showName={false} />
+            </div>
             <span className="text-caption text-foreground-secondary">
-              Símbolo &gt; (BrandMark): cabeçalho e menu, sem caixa, com espaço livre.
+              Símbolo &gt; + título (BrandMark): cabeçalho e menu, sem caixa, com espaço livre.
+              Em telas estreitas, só o símbolo (showName=false ou nameClassName).
             </span>
           </div>
           <div className={`${ui.card} flex flex-col items-start gap-4`}>

@@ -130,7 +130,10 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
-          <BrandMark />
+          {/* O painel tem 288 px (264 úteis) e a marca usa ~259 px ao lado do
+              X. Abaixo de 340 px de tela o painel encolhe (85% da largura) e o
+              título não cabe: fica só o símbolo (o título segue no HTML). */}
+          <BrandMark nameClassName="max-[340px]:sr-only" />
         </div>
 
         <nav aria-label="Principal" className="flex-1 overflow-y-auto p-3">
