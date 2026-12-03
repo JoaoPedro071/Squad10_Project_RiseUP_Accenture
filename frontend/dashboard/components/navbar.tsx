@@ -39,7 +39,7 @@ export default function Navbar({ user }: { user: User | null }) {
               aria-label="Abrir menu"
               aria-expanded={open}
               aria-controls={DRAWER_ID}
-              className="interactive flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-accent/10"
+              className="interactive flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-action/10"
             >
               <Menu aria-hidden="true" className="h-5 w-5" />
             </button>

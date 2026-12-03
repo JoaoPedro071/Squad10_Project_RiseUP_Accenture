@@ -16,7 +16,7 @@ export default function BrandMark() {
   return (
     <span className="flex items-center gap-2">
       <GreaterThan />
-      <span className="font-bold tracking-tight text-foreground">Experience Manager</span>
+      <span className="font-semibold tracking-tight text-foreground">Experience Manager</span>
     </span>
   );
 }

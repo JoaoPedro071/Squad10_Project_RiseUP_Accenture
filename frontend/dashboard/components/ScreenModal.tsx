@@ -59,8 +59,7 @@ type ScreenModalProps = {
   onFocus: () => void;
 };
 
-const sectionTitle =
-  "mb-2 text-xs font-bold tracking-wide text-muted uppercase";
+const sectionTitle = `mb-2 ${ui.overline}`;
 const tileIcon = "size-4.5 shrink-0"; // ícone de 18 px dos botões verticais
 // Cabeçalho das listas da direita: título à esquerda, "Remover …" à direita.
 // h-9 fixa: a altura não muda quando o botão some (nada atribuído).
@@ -144,7 +143,7 @@ export default function ScreenModal({
     const Icon = icon;
     if (items.length === 0) {
       return (
-        <p className="text-sm text-muted">Nenhum item ativo no catálogo.</p>
+        <p className="text-body-sm text-foreground-secondary">Nenhum item ativo no catálogo.</p>
       );
     }
     return (
@@ -159,18 +158,18 @@ export default function ScreenModal({
                 onClick={() => choose(item, toUpdate(item.id))}
                 disabled={busy}
                 aria-current={isCurrent ? "true" : undefined}
-                className={`interactive flex min-h-14 w-full items-center gap-3 rounded-md border p-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`interactive flex min-h-14 w-full items-center gap-3 rounded-md border p-3 text-left text-body-sm disabled:cursor-not-allowed disabled:opacity-50 ${
                   isCurrent
-                    ? "border-accent bg-accent/15"
-                    : "border-border bg-surface hover:border-accent-light/60 hover:bg-card"
+                    ? "border-action bg-action/15"
+                    : "border-border bg-surface hover:border-action-text/60 hover:bg-surface-elevated"
                 }`}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-card text-accent-light">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface-elevated text-action-text">
                   <Icon aria-hidden="true" className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold">{item.title}</span>
-                  <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                  <span className="block truncate font-semibold">{item.title}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 text-caption text-foreground-secondary">
                     {orientationLabel[item.orientation]}
                     {incompatible && (
                       <span className="inline-flex items-center gap-1 text-status-error">
@@ -184,7 +183,7 @@ export default function ScreenModal({
                   </span>
                 </span>
                 {isCurrent && (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-accent-light">
+                  <span className="inline-flex items-center gap-1 text-caption font-semibold text-action-text">
                     <Check aria-hidden="true" className="h-4 w-4" />
                     Atribuída
                   </span>
@@ -229,13 +228,13 @@ export default function ScreenModal({
         // Celular: quase a tela toda. A partir de md: 56rem (o maior caso de
         // antes) × até 44rem de altura, sem passar da janela. Os max-* também
         // trocam o limite padrão do navegador para <dialog>.
-        className="relative m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-border bg-card p-0 text-foreground backdrop:bg-black/70 md:h-[min(44rem,calc(100dvh-2rem))] md:max-h-[calc(100dvh-2rem)] md:w-[56rem] md:max-w-[calc(100vw-2rem)]"
+        className="relative m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-border bg-surface-elevated p-0 text-foreground backdrop:bg-acn-black/70 md:h-[min(44rem,calc(100dvh-2rem))] md:max-h-[calc(100dvh-2rem)] md:w-[56rem] md:max-w-[calc(100vw-2rem)]"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Fechar"
-          className="interactive absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-md bg-card text-muted hover:bg-accent/10 hover:text-foreground"
+          className="interactive absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-md bg-surface-elevated text-foreground-secondary hover:bg-action/10 hover:text-foreground"
         >
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -252,11 +251,11 @@ export default function ScreenModal({
               gap-4 (16 px) entre seções: tudo cabe sem rolar em 1366x768. */}
           <section className="scroll-thin flex shrink-0 flex-col gap-4 border-b border-border p-5 md:min-h-0 md:w-80 md:overflow-y-auto md:border-r md:border-b-0">
             <div className="flex items-center gap-3 pr-10 md:pr-0">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-accent/15 text-accent-light">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-action/15 text-action-text">
                 <Monitor aria-hidden="true" className="h-6 w-6" />
               </span>
               <div className="min-w-0">
-                <h2 id="screen-title" className="truncate text-xl font-bold">
+                <h2 id="screen-title" className={`truncate ${ui.sectionTitle}`}>
                   {client.name}
                 </h2>
                 <StatusBadge status={client.status} />
@@ -265,7 +264,7 @@ export default function ScreenModal({
 
             <div>
               <h3 className={sectionTitle}>Exibindo</h3>
-              <p className="text-sm">
+              <p className="text-body-sm">
                 {contentLabel(client, { experiences, images })}
               </p>
               {note && (
@@ -277,15 +276,15 @@ export default function ScreenModal({
 
             <div>
               <h3 className={sectionTitle}>Detalhes da tela</h3>
-              <dl className="space-y-2 text-sm">
+              <dl className="space-y-2 text-body-sm">
                 {details.map(({ icon: Icon, label, value, warn }) => (
                   <div key={label} className="flex items-center gap-3">
                     <Icon
                       aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-accent-light"
+                      className="h-4 w-4 shrink-0 text-action-text"
                     />
-                    <dt className="text-muted">{label}</dt>
-                    <dd className="ml-auto flex items-center gap-1 font-bold">
+                    <dt className="text-foreground-secondary">{label}</dt>
+                    <dd className="ml-auto flex items-center gap-1 font-semibold">
                       {warn && (
                         <TriangleAlert
                           aria-label="Erro de configuração"
@@ -309,7 +308,7 @@ export default function ScreenModal({
                   {warnings.map((warning) => (
                     <p key={warning}>{warning}</p>
                   ))}
-                  <p className="mt-1 text-xs text-foreground/80">
+                  <p className="mt-1 text-caption text-foreground-soft">
                     Gire a tela na máquina ou escolha outro conteúdo.
                   </p>
                 </Notice>

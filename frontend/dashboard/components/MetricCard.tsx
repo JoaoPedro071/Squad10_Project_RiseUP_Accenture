@@ -12,13 +12,13 @@ export default function MetricCard({ label, value, alert = false }: MetricCardPr
   return (
     <div className={ui.card}>
       <p
-        className={`text-3xl font-bold ${
+        className={`text-title ${
           alert && value > 0 ? "text-status-error" : "text-foreground"
         }`}
       >
         {value}
       </p>
-      <p className="mt-1 text-sm text-muted">{label}</p>
+      <p className="mt-1 text-body-sm text-foreground-secondary">{label}</p>
     </div>
   );
 }

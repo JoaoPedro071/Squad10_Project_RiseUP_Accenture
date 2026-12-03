@@ -31,18 +31,18 @@ export default function LockModal({ client, onClose, onConfirm }: LockModalProps
       className={ui.dialog}
     >
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent/15 text-accent-light">
+        <span className={ui.iconTile}>
           <Icon aria-hidden="true" className="h-5 w-5" />
         </span>
         <div>
-          <h2 id="lock-title" className="text-lg font-bold">
+          <h2 id="lock-title" className={ui.sectionTitle}>
             {locking ? "Travar posição" : "Destravar posição"}
           </h2>
-          <p className="text-sm text-muted">{client.name}</p>
+          <p className="text-body-sm text-foreground-secondary">{client.name}</p>
         </div>
       </div>
 
-      <p className="mt-4 text-sm">
+      <p className="mt-4 text-body-sm">
         {locking
           ? "Com a posição travada, esta tela não poderá ser movida na planta (nem arrastando, nem pelo teclado) até ser destravada."
           : "Ao destravar, qualquer pessoa que use o modo de edição poderá mover esta tela na planta."}

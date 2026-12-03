@@ -52,15 +52,15 @@ export default function ExperienceCard({
     >
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="text-lg leading-tight font-bold">{experience.title}</h2>
+          <h2 className={`leading-tight ${ui.sectionTitle}`}>{experience.title}</h2>
           {!experience.active && <span className={ui.chip}>Inativa</span>}
         </div>
         {experience.description && (
-          <p className="mt-2 text-sm text-foreground/80">
+          <p className="mt-2 text-body-sm text-foreground-soft">
             {experience.description}
           </p>
         )}
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-caption text-foreground-secondary">
           Página web · {orientationLabel[experience.orientation]}
           {inUseCount > 0 &&
             ` · Em ${inUseCount} ${inUseCount === 1 ? "tela" : "telas"}`}

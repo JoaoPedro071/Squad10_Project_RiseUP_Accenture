@@ -94,7 +94,7 @@ export default function ClientsBoard({
       />
 
       {shown.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
+        <p className={ui.emptyState}>
           {clients.length === 0 ? "Nenhuma tela cadastrada." : "Nenhuma tela encontrada."}
         </p>
       ) : (

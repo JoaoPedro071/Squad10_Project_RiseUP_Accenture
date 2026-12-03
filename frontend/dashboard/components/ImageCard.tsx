@@ -55,10 +55,10 @@ export default function ImageCard({
         <img
           src={mediaUrl(image.url)}
           alt=""
-          className="h-36 w-full rounded-md border border-border bg-black object-contain"
+          className="h-36 w-full rounded-md border border-border bg-background object-contain"
         />
         <div className="mt-3 flex items-start justify-between gap-2">
-          <h2 className="text-lg leading-tight font-bold">{image.title}</h2>
+          <h2 className={`leading-tight ${ui.sectionTitle}`}>{image.title}</h2>
           <div className="flex flex-wrap justify-end gap-1">
             {isStandby && (
               <span className={`${ui.chipAccent} gap-1`}>
@@ -70,9 +70,9 @@ export default function ImageCard({
           </div>
         </div>
         {image.description && (
-          <p className="mt-2 text-sm text-foreground/80">{image.description}</p>
+          <p className="mt-2 text-body-sm text-foreground-soft">{image.description}</p>
         )}
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-caption text-foreground-secondary">
           {orientationLabel[image.orientation]}
         </p>
         {showHint && (

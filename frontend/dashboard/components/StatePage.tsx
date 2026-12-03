@@ -1,7 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { ui } from "@/lib/ui";
 
-// Página de aviso centralizada (erro, sem permissão, não encontrada).
+// Página de aviso (erro, sem permissão, não encontrada): bloco centralizado
+// na página, texto alinhado à esquerda.
 type StatePageProps = {
   icon: LucideIcon;
   title: string;
@@ -16,13 +18,13 @@ export default function StatePage({
   return (
     <section
       role="alert"
-      className="mx-auto mt-10 flex max-w-lg flex-col items-center p-6 text-center"
+      className="mx-auto mt-10 flex max-w-lg flex-col items-start p-6"
     >
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent-light">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-action/15 text-action-text">
         <Icon aria-hidden="true" className="h-7 w-7" />
       </span>
-      <h1 className="mt-4 text-2xl font-bold">{title}</h1>
-      <div className="mt-2 flex flex-col items-center gap-4 text-sm text-muted">
+      <h1 className={`mt-4 ${ui.pageTitle}`}>{title}</h1>
+      <div className="mt-2 flex flex-col items-start gap-4 text-body-sm text-foreground-secondary">
         {children}
       </div>
     </section>

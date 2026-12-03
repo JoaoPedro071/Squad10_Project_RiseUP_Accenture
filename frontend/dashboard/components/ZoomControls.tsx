@@ -15,8 +15,8 @@ type ZoomControlsProps = {
 // Todos os botões iguais (44 px). Editar ativo: fundo roxo (#A100FF).
 const button =
   "interactive flex h-11 w-11 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40";
-const idle = `${button} text-foreground hover:bg-accent/10`;
-const active = `${button} bg-accent text-white hover:bg-accent-hover`;
+const idle = `${button} text-foreground hover:bg-action/10`;
+const active = `${button} bg-action text-action-foreground hover:bg-action-hover`;
 
 // Coluna única de controles da planta, flutuando no canto inferior esquerdo
 // (protótipo): Identificar e Editar em cima, uma linha, e o zoom (+, −,
@@ -41,7 +41,7 @@ export default function ZoomControls({
       data-zoom-controls
       role="group"
       aria-label="Controles da planta"
-      className="absolute bottom-4 left-4 z-20 flex flex-col gap-1 rounded-lg border border-border bg-card p-1 shadow-lg shadow-black/40"
+      className="absolute bottom-4 left-4 z-20 flex flex-col gap-1 rounded-lg border border-border bg-surface-elevated p-1 shadow-lg shadow-acn-black/40"
     >
       <button
         type="button"
@@ -66,7 +66,7 @@ export default function ZoomControls({
       )}
 
       {/* Separa as ações das telas do zoom (decorativa). */}
-      <div aria-hidden="true" className="mx-1 my-1 h-px bg-white/15" />
+      <div aria-hidden="true" className="mx-1 my-1 h-px bg-border" />
 
       {/* O nível do zoom continua anunciado ao leitor de tela. */}
       <span aria-live="polite" className="sr-only">

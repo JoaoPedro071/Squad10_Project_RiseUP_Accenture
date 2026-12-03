@@ -6,7 +6,7 @@ export default function StatusLegend({ className = "" }: { className?: string })
   return (
     <ul
       aria-label="Legenda dos estados das telas"
-      className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted ${className}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-foreground-secondary ${className}`}
     >
       {statusOrder.map((status) => (
         <li key={status} className="flex items-center gap-1.5">

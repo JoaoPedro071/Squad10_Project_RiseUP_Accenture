@@ -110,8 +110,8 @@ function PlanPin({
         // anima. No modo de edição o pin não sobe (o cadeado por cima ficaria
         // desalinhado) e pr-10 (40 px) reserva o lugar do cadeado: 8 px da
         // borda + 28 px do quadrado + folga (o nome trunca antes).
-        className={`group relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-card px-3 text-left shadow-md shadow-black/40 transition-[translate,border-color] duration-150 ease-[var(--ease-out)] hover:border-accent focus-visible:border-accent ${
-          inFocus || dragging ? "border-accent" : "border-border"
+        className={`group relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-surface-elevated px-3 text-left shadow-md shadow-acn-black/40 transition-[translate,border-color] duration-150 ease-[var(--ease-out)] hover:border-action focus-visible:border-action ${
+          inFocus || dragging ? "border-action" : "border-border"
         } ${
           editMode ? "pr-10" : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
         } ${draggable ? "cursor-grab touch-none select-none" : ""}`}
@@ -121,7 +121,7 @@ function PlanPin({
             canto do pin (reto embaixo no modo de edição). */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 rounded-[inherit] shadow-lg shadow-accent/30 transition-opacity duration-150 ease-[var(--ease-out)] group-hover:opacity-100 group-focus-visible:opacity-100 ${
+          className={`pointer-events-none absolute inset-0 rounded-[inherit] shadow-lg shadow-action/30 transition-opacity duration-150 ease-[var(--ease-out)] group-hover:opacity-100 group-focus-visible:opacity-100 ${
             dragging ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -132,8 +132,8 @@ function PlanPin({
           className="h-[22px] w-[22px] shrink-0 text-foreground"
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm leading-tight font-bold">{client.name}</span>
-          <span className="mt-0.5 block truncate text-xs text-muted">
+          <span className="block truncate text-body-sm leading-tight font-semibold">{client.name}</span>
+          <span className="mt-0.5 block truncate text-caption text-foreground-secondary">
             {pinSubtitle(client, catalog)}
           </span>
         </span>
@@ -144,7 +144,7 @@ function PlanPin({
           // Modo de identificação (o número também está no aria-label).
           <span
             aria-hidden="true"
-            className="absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white"
+            className="absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-action px-1.5 text-caption font-semibold text-action-foreground"
           >
             {number}
           </span>
@@ -172,8 +172,8 @@ function PlanPin({
           aria-pressed={client.locked}
           aria-disabled={busy || undefined}
           title={lockTitle}
-          className={`absolute top-1/2 right-2 flex size-7 -translate-y-1/2 touch-none items-center justify-center rounded-md border bg-white/5 transition-colors duration-150 select-none hover:border-accent/70 hover:bg-white/10 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
-            client.locked ? "border-white/30 text-foreground" : "border-white/15 text-muted"
+          className={`absolute top-1/2 right-2 flex size-7 -translate-y-1/2 touch-none items-center justify-center rounded-md border bg-surface-hover transition-colors duration-150 select-none hover:border-action/70 hover:bg-action/10 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
+            client.locked ? "border-border-strong text-foreground" : "border-border text-foreground-secondary"
           }`}
         >
           {client.locked ? (

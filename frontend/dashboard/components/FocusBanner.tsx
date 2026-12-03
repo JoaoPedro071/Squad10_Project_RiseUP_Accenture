@@ -23,15 +23,15 @@ export default function FocusBanner({
   return (
     <div
       role="status"
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/60 bg-accent/15 p-4 ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-action/60 bg-action/15 p-4 ${className}`}
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent text-white">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-action text-action-foreground">
           <Focus aria-hidden="true" className="h-5 w-5" />
         </span>
         <div>
-          <p className="font-bold text-accent-soft">Modo foco ativo</p>
-          <p className="mt-0.5 text-sm text-foreground/80">
+          <p className="font-semibold text-info">Modo foco ativo</p>
+          <p className="mt-0.5 text-body-sm text-foreground-soft">
             Apresentando em {name}. As demais telas estão em pausa.
           </p>
         </div>

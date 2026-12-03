@@ -16,8 +16,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <section className={`${ui.card} mx-auto mt-10 w-full max-w-sm p-8`}>
       <GreaterThan className="h-10 w-10" />
-      <h1 className="mt-4 text-3xl font-bold">Entrar</h1>
-      <p className="mt-1 mb-6 text-sm text-muted">
+      <h1 className={`mt-4 ${ui.pageTitle}`}>Entrar</h1>
+      <p className="mt-1 mb-6 text-body-sm text-foreground-secondary">
         Use o e-mail e a senha cadastrados pela coordenação.
       </p>
       <LoginForm next={safeNext(next)} />

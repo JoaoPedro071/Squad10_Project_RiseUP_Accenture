@@ -191,12 +191,12 @@ export default function ExperienceForm({
           role="alert"
           className="rounded-md border border-warning/40 bg-warning/10 p-4"
         >
-          <p className="text-sm font-bold text-warning">
+          <p className="text-body-sm font-semibold text-warning">
             {screensInUse.length === 1
               ? "Esta experiência está atribuída a 1 tela, que passa a exibir a versão nova:"
               : `Esta experiência está atribuída a ${screensInUse.length} telas, que passam a exibir a versão nova:`}
           </p>
-          <ul className="mt-2 list-disc pl-5 text-sm">
+          <ul className="mt-2 list-disc pl-5 text-body-sm">
             {screensInUse.map((name) => (
               <li key={name}>{name}</li>
             ))}

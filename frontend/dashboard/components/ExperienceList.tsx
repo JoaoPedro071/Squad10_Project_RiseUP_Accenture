@@ -48,9 +48,9 @@ export default function ExperienceList({
       />
 
       {experiences.length === 0 ? (
-        <p className="text-muted">{emptyMessage}</p>
+        <p className="text-foreground-secondary">{emptyMessage}</p>
       ) : shown.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
+        <p className={ui.emptyState}>
           Nenhuma experiência encontrada.
         </p>
       ) : (

@@ -59,11 +59,11 @@ export default function StandbyForm({
   }
 
   const optionClass =
-    "interactive flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-border bg-surface p-3 hover:border-accent-light/60 has-[:checked]:border-accent has-[:checked]:bg-accent/15";
+    "interactive flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-border bg-surface p-3 hover:border-action-text/60 has-[:checked]:border-action has-[:checked]:bg-action/15";
 
   const current = (id: string) =>
     id === savedId && (
-      <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-accent-light">
+      <span className="ml-auto inline-flex items-center gap-1 text-caption font-semibold text-action-text">
         <Check aria-hidden="true" className="h-4 w-4" />
         Atual
       </span>
@@ -73,8 +73,8 @@ export default function StandbyForm({
     <form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-4">
       <fieldset className={ui.card}>
         <legend className="sr-only">Imagem de stand-by</legend>
-        <h2 className="text-lg font-bold">Imagem de stand-by</h2>
-        <p className="mt-1 text-sm text-muted">
+        <h2 className={ui.sectionTitle}>Imagem de stand-by</h2>
+        <p className="mt-1 text-body-sm text-foreground-secondary">
           Exibida pelas telas ligadas que estão sem conteúdo.
         </p>
 
@@ -86,14 +86,14 @@ export default function StandbyForm({
               value={NONE}
               checked={selectedId === NONE}
               onChange={() => setSelectedId(NONE)}
-              className="h-4 w-4 accent-accent"
+              className="h-4 w-4 accent-action"
             />
-            <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-border bg-black text-muted">
+            <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-border bg-background text-foreground-secondary">
               <Square aria-hidden="true" className="h-4 w-4" />
             </span>
             <span>
-              <span className="block font-bold">Nenhuma</span>
-              <span className="block text-xs text-muted">Tela preta</span>
+              <span className="block font-semibold">Nenhuma</span>
+              <span className="block text-caption text-foreground-secondary">Tela preta</span>
             </span>
             {current(NONE)}
           </label>
@@ -106,17 +106,17 @@ export default function StandbyForm({
                 value={image.id}
                 checked={selectedId === image.id}
                 onChange={() => setSelectedId(image.id)}
-                className="h-4 w-4 accent-accent"
+                className="h-4 w-4 accent-action"
               />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={mediaUrl(image.url)}
                 alt=""
-                className="h-12 w-20 shrink-0 rounded-md border border-border bg-black object-contain"
+                className="h-12 w-20 shrink-0 rounded-md border border-border bg-background object-contain"
               />
               <span>
-                <span className="block font-bold">{image.title}</span>
-                <span className="block text-xs text-muted">
+                <span className="block font-semibold">{image.title}</span>
+                <span className="block text-caption text-foreground-secondary">
                   {orientationLabel[image.orientation]}
                 </span>
               </span>
@@ -126,9 +126,9 @@ export default function StandbyForm({
         </div>
 
         {images.length === 0 && (
-          <p className="mt-3 text-sm text-muted">
+          <p className="mt-3 text-body-sm text-foreground-secondary">
             Nenhuma imagem ativa.{" "}
-            <Link href="/images/new" className="text-accent-light underline">
+            <Link href="/images/new" className="text-action-text underline">
               Cadastre uma imagem
             </Link>{" "}
             para usar como stand-by.

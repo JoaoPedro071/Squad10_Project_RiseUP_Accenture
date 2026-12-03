@@ -301,7 +301,7 @@ export default function FloorPlan({
             não bloqueia a planta. */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-col items-center gap-2">
           {focus && (
-            <div className="pointer-events-auto w-full max-w-xl rounded-lg bg-surface shadow-lg shadow-black/40">
+            <div className="pointer-events-auto w-full max-w-xl rounded-lg bg-surface shadow-lg shadow-acn-black/40">
               <FocusBanner
                 focus={focus}
                 clients={clients}
@@ -312,7 +312,7 @@ export default function FloorPlan({
             </div>
           )}
           {!board.live && (
-            <div className="pointer-events-auto max-w-full rounded-md bg-surface shadow-lg shadow-black/40">
+            <div className="pointer-events-auto max-w-full rounded-md bg-surface shadow-lg shadow-acn-black/40">
               <Notice variant="warning">
                 Sem conexão em tempo real. Tentando reconectar...
               </Notice>
@@ -323,12 +323,12 @@ export default function FloorPlan({
           <p
             role="status"
             aria-live="polite"
-            className="pointer-events-auto max-w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-accent-soft shadow-lg shadow-black/40 empty:sr-only"
+            className="pointer-events-auto max-w-full rounded-md border border-border bg-surface-elevated px-3 py-2 text-body-sm text-info shadow-lg shadow-acn-black/40 empty:sr-only"
           >
             {board.message}
           </p>
           {editMode && (
-            <p className="pointer-events-auto max-w-xl rounded-md border border-border bg-card px-3 py-2 text-xs text-muted shadow-lg shadow-black/40">
+            <p className="pointer-events-auto max-w-xl rounded-md border border-border bg-surface-elevated px-3 py-2 text-caption text-foreground-secondary shadow-lg shadow-acn-black/40">
               Arraste os monitores ou use as setas do teclado (Shift anda mais). A
               posição é salva ao soltar. Monitores travados não se movem, e o menu
               de opções só abre depois de concluir a edição.
@@ -349,7 +349,7 @@ export default function FloorPlan({
           {...pointerHandlers}
           className={`relative h-full w-full touch-none overflow-hidden rounded-lg border md:aspect-video md:h-auto md:w-[min(100cqw,calc(100cqh*16/9))] ${
             editMode
-              ? "border-dashed border-accent-light/60 bg-accent/5"
+              ? "border-dashed border-action-text/60 bg-action/5"
               : "border-border bg-surface"
           } ${zoom.view.scale > 1 ? (zoom.panning ? "cursor-grabbing" : "cursor-grab") : ""}`}
         >

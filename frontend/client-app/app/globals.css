@@ -10,8 +10,6 @@
  *      Use só quando nenhum token semântico servir.
  *   2. Semânticos: o que os componentes devem usar (background, surface,
  *      foreground, action, focus, status-*...).
- *   3. Nomes antigos (card, muted, accent...): apontam para os novos e
- *      continuam valendo até a troca das classes nos componentes.
  *
  * Contraste (WCAG 2.1): todo token de TEXTO tem pelo menos 4,5:1 sobre
  * background, surface, surface-elevated e surface-hover. O roxo principal
@@ -56,6 +54,7 @@
   /* 2. Semânticos: texto */
   --color-foreground: var(--color-acn-white);
   --color-foreground-secondary: var(--color-acn-gray);
+  --color-foreground-soft: var(--color-acn-gray-300); /* descrições: entre o branco e o secundário */
 
   /* 2. Semânticos: ação (roxo) e foco */
   --color-action: var(--color-acn-purple-600);
@@ -72,34 +71,23 @@
   --color-status-off: var(--color-acn-gray);
   --color-danger: #f87171;
   --color-warning: #facc15;
-
-  /* 3. Nomes antigos (serão trocados nos componentes na próxima etapa) */
-  --color-card: var(--color-surface-elevated);
-  --color-muted: var(--color-foreground-secondary);
-  --color-sand: var(--color-acn-gray-light);
-  --color-accent: var(--color-action);
-  --color-accent-hover: var(--color-action-hover);
-  --color-accent-deep: var(--color-acn-purple-950);
-  --color-accent-light: var(--color-acn-purple-400);
-  --color-accent-soft: var(--color-acn-purple-100);
+  --color-info: var(--color-acn-purple-100); /* mensagens e avisos informativos */
 
   /* Fonte: Graphik (next/font/local, definida em app/layout.tsx) */
   --font-sans: var(--font-graphik, Arial, Helvetica, sans-serif);
 
   /* Escala tipográfica (razão ~1,6). Cada classe já traz o peso certo:
-   * títulos Semibold (600), corpo Regular (400), abaixo de 12px Medium (500). */
+   * títulos Semibold (600), abaixo de 12px Medium (500). caption/body-sm/body
+   * NÃO fixam o peso: herdam (Regular no body; Semibold dentro de botão). */
   --text-micro: 0.6875rem; /* 11px: só rótulos curtos */
   --text-micro--line-height: 1rem;
   --text-micro--font-weight: 500;
   --text-caption: 0.75rem; /* 12px */
   --text-caption--line-height: 1rem;
-  --text-caption--font-weight: 400;
   --text-body-sm: 0.875rem; /* 14px */
   --text-body-sm--line-height: 1.25rem;
-  --text-body-sm--font-weight: 400;
   --text-body: 1rem; /* 16px */
   --text-body--line-height: 1.5rem;
-  --text-body--font-weight: 400;
   --text-subtitle: 1.25rem; /* 20px */
   --text-subtitle--line-height: 1.75rem;
   --text-subtitle--font-weight: 600;

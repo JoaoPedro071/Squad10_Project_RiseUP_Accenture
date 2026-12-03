@@ -2,21 +2,21 @@
 // Use estes nomes nos componentes, em vez de repetir as classes.
 
 const buttonBase =
-  "interactive inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50";
+  "interactive inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-body-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 // Mesma altura (44 px), com menos recuo e texto menor; nunca quebra linha.
 const buttonCompactBase =
-  "interactive inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50";
-const primaryColors = "bg-accent text-white hover:bg-accent-hover";
+  "interactive inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-caption font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50";
+const primaryColors = "bg-action text-action-foreground hover:bg-action-hover";
 const secondaryColors =
-  "border border-border bg-card text-foreground hover:border-accent-light/60 hover:bg-accent/10";
+  "border border-border bg-surface-elevated text-foreground hover:border-action-text/60 hover:bg-action/10";
 const dangerColors = "border border-danger/50 text-danger hover:bg-danger/10";
-const ghostColors = "text-muted hover:bg-accent/10 hover:text-foreground";
+const ghostColors = "text-foreground-secondary hover:bg-action/10 hover:text-foreground";
 // Botão compacto vertical: ícone em cima e texto curto embaixo (até 2 linhas).
 // Alinhado ao TOPO, com o mesmo padding em todos: o ícone fica sempre na
 // mesma altura, e o texto vai numa área fixa de 2 linhas (ui.tileLabel),
 // centralizado nela, então todos os botões têm a mesma altura.
 const tileBase =
-  "interactive flex w-full flex-col items-center justify-start gap-1 rounded-md px-2 py-2.5 text-center text-xs leading-tight font-bold disabled:cursor-not-allowed disabled:opacity-50";
+  "interactive flex w-full flex-col items-center justify-start gap-1 rounded-md px-2 py-2.5 text-center text-caption leading-tight font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
 export const ui = {
   /** Coluna da página: a mesma no cabeçalho e no conteúdo (alinha logo e títulos). */
@@ -30,7 +30,7 @@ export const ui = {
    * No celular é um quadrado só com o "+"; a partir de sm mostra o texto,
    * com a MESMA largura em todas as páginas (208 px: cabe "Nova experiência"
    * com folga), conteúdo centralizado. */
-  buttonCreate: `interactive inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md text-sm font-bold whitespace-nowrap sm:w-52 ${primaryColors}`,
+  buttonCreate: `interactive inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md text-body-sm font-semibold whitespace-nowrap sm:w-52 ${primaryColors}`,
   /** Ações secundárias (Cancelar, Editar...). */
   buttonSecondary: `${buttonBase} ${secondaryColors}`,
   /** Ações discretas em barras e menus. */
@@ -39,7 +39,7 @@ export const ui = {
   buttonGhostCompact: `${buttonCompactBase} ${ghostColors}`,
   /** buttonGhost pequeno para cabeçalhos de seção (36 px visíveis). O
    * ::after estende a área de toque para 44 px sem mudar o visual. */
-  buttonGhostSmall: `interactive relative inline-flex h-9 shrink-0 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] disabled:cursor-not-allowed disabled:opacity-50 ${ghostColors}`,
+  buttonGhostSmall: `interactive relative inline-flex h-9 shrink-0 items-center justify-center rounded-md px-2 text-caption font-semibold whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] disabled:cursor-not-allowed disabled:opacity-50 ${ghostColors}`,
   /** Ações que removem algo. */
   buttonDanger: `${buttonBase} ${dangerColors}`,
   /** Botões compactos verticais (ícone em cima, texto embaixo), em grade de
@@ -50,25 +50,38 @@ export const ui = {
    * dela (1 linha fica centralizada na altura de 2). */
   tileLabel: "flex min-h-[2lh] w-full items-center justify-center",
 
-  card: "rounded-lg border border-border bg-card p-4",
+  /** Título da página (h1): 32 px Semibold. */
+  pageTitle: "text-title",
+  /** Título de modal, card ou seção (h2): 20 px Semibold. */
+  sectionTitle: "text-subtitle",
+  /** Rótulo de grupo em CAIXA ALTA (ex.: "ESCOLHER EXPERIÊNCIA"): 12 px
+   * Semibold, espaçado e em cinza. É estilo de rótulo, não de título. */
+  overline: "text-caption font-semibold tracking-wide text-foreground-secondary uppercase",
+  /** Lista vazia (borda tracejada). */
+  emptyState: "rounded-lg border border-dashed border-border p-8 text-foreground-secondary",
+  /** Ícone roxo em quadrado (cabeçalho dos modais e cards). */
+  iconTile:
+    "flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-action/15 text-action-text",
+
+  card: "rounded-lg border border-border bg-surface-elevated p-4",
   /** Card com rodapé: o corpo (p-4, flex-1) fica em cima e o cardFooter
    * colado embaixo, na mesma altura em todos os cards da linha. */
-  cardFrame: "flex h-full flex-col rounded-lg border border-border bg-card",
+  cardFrame: "flex h-full flex-col rounded-lg border border-border bg-surface-elevated",
   cardFooter: "mt-auto flex flex-wrap items-center gap-2 border-t border-border px-4 py-3",
-  label: "mb-1 block text-sm font-bold",
-  hint: "mt-1 text-xs text-muted",
+  label: "mb-1 block text-body-sm font-semibold",
+  hint: "mt-1 text-caption text-foreground-secondary",
   /** Etiqueta pequena ("Inativa", "Stand-by atual"...). */
-  chip: "inline-flex items-center rounded-full border border-border px-2 py-0.5 text-xs",
+  chip: "inline-flex items-center rounded-full border border-border px-2 py-0.5 text-caption",
   chipAccent:
-    "inline-flex items-center rounded-full border border-accent-light/50 px-2 py-0.5 text-xs text-accent-light",
+    "inline-flex items-center rounded-full border border-action-text/50 px-2 py-0.5 text-caption text-action-text",
   /** Fundo e caixa dos modais (<dialog>). */
   dialog:
-    "m-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 text-foreground backdrop:bg-black/70",
+    "m-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 text-foreground backdrop:bg-acn-black/70",
 };
 
 /** Campo de texto, lista ou área de texto; com borda vermelha quando há erro. */
 export function inputClass(hasError = false): string {
-  return `min-h-11 w-full rounded-md border bg-background px-3 text-sm text-foreground placeholder:text-muted ${
-    hasError ? "border-danger" : "border-border hover:border-muted"
+  return `min-h-11 w-full rounded-md border bg-background px-3 text-body-sm text-foreground placeholder:text-foreground-secondary ${
+    hasError ? "border-danger" : "border-border-strong hover:border-foreground-secondary"
   }`;
 }

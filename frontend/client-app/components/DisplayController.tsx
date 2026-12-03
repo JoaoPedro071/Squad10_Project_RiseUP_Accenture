@@ -40,14 +40,15 @@ export default function DisplayController() {
     <div className="cursor-none">
       <ExperienceDisplay state={display.state} />
       {status === "reconnecting" && (
-        // Discreto: o conteúdo continua na tela enquanto reconecta.
+        // Discreto: o conteúdo continua na tela enquanto reconecta. Texto em
+        // branco: o fundo é translúcido e o conteúdo atrás pode ser claro.
         <p
           role="status"
-          className="fixed right-3 bottom-3 flex items-center gap-2 rounded-full bg-black/70 px-3 py-1 text-xs text-white/80"
+          className="fixed right-3 bottom-3 flex items-center gap-2 rounded-full bg-acn-black/70 px-3 py-1 text-caption text-foreground"
         >
           <span
             aria-hidden="true"
-            className="h-2 w-2 rounded-full bg-accent motion-safe:animate-pulse"
+            className="h-2 w-2 rounded-full bg-action motion-safe:animate-pulse"
           />
           Reconectando...
         </p>

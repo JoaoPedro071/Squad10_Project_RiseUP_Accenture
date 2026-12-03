@@ -9,7 +9,7 @@ type ExperienceDisplayProps = {
 };
 
 function BlackScreen({ label }: { label: string }) {
-  return <div role="img" aria-label={label} className="h-screen w-screen bg-black" />;
+  return <div role="img" aria-label={label} className="h-screen w-screen bg-background" />;
 }
 
 export default function ExperienceDisplay({ state }: ExperienceDisplayProps) {
@@ -58,7 +58,7 @@ export default function ExperienceDisplay({ state }: ExperienceDisplayProps) {
       src={image.url}
       alt={image.title}
       onError={() => setFailedUrl(image.url)}
-      className="h-screen w-screen bg-black object-contain"
+      className="h-screen w-screen bg-background object-contain"
     />
   );
 }

@@ -43,9 +43,9 @@ export default function ImageList({
       />
 
       {images.length === 0 ? (
-        <p className="text-muted">Nenhuma imagem cadastrada.</p>
+        <p className="text-foreground-secondary">Nenhuma imagem cadastrada.</p>
       ) : shown.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
+        <p className={ui.emptyState}>
           Nenhuma imagem encontrada.
         </p>
       ) : (
