@@ -6,6 +6,7 @@ import {
   Image as ImageIcon,
   Map as MapIcon,
   Monitor,
+  MessageSquare,
   Settings,
   X,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import LogoutButton from "./LogoutButton";
 
 const links = [
   { href: "/", label: "Planta", icon: MapIcon },
+  { href: "/assistente", label: "Assistente", icon: MessageSquare },
   { href: "/experiences", label: "Experiências", icon: Clapperboard },
   { href: "/images", label: "Imagens", icon: ImageIcon },
   { href: "/clients", label: "Telas", icon: Monitor },

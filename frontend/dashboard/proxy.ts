@@ -6,7 +6,7 @@ import { SESSION_COOKIE } from "@/lib/config";
 
 export function proxy(request: NextRequest) {
   if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
-  const login = new URL("/login", request.url);
+  const login = new URL("/login", process.env.DASHBOARD_ORIGIN ?? request.url);
   login.searchParams.set("next", request.nextUrl.pathname);
   return NextResponse.redirect(login);
 }

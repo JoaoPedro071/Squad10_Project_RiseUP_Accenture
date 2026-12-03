@@ -45,7 +45,8 @@ async function request<T>(
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (cookie) headers.Cookie = cookie;
-  const response = await fetch(`${API_URL}${path}`, {
+  const base = typeof window === "undefined" ? process.env.INTERNAL_API_URL ?? API_URL : API_URL;
+  const response = await fetch(`${base}${path}`, {
     method,
     cache: "no-store",
     credentials: "include", // envia o cookie de sessão
@@ -152,3 +153,25 @@ export const setImageActive = (imageId: string, active: boolean) =>
 /** null = sem stand-by (telas sem conteúdo ficam pretas). */
 export const setStandbyImage = (standbyImageId: string | null) =>
   request<Settings>("/api/settings", "PUT", { standbyImageId });
+export type Turn = { role: "user" | "assistant"; text: string };
+export type Proposal = {
+  id: string;
+  expiresAt: string;
+  actions: { summary: string; warnings: string[] }[];
+};
+
+export const assistantStatus = (cookie: string) =>
+  request<{ enabled: boolean }>("/api/ai/status", "GET", undefined, cookie);
+
+export const askAssistant = (message: string, history: Turn[]) =>
+  request<{ reply: string; proposal: Proposal | null; rejected: string[] }>(
+    "/api/ai/chat", "POST", { message, history },
+  );
+
+export const confirmProposal = (id: string) =>
+  request<{ results: { summary: string; ok: boolean; error: string | null }[] }>(
+    `/api/ai/proposals/${encodeURIComponent(id)}/confirm`, "POST",
+  );
+
+export const cancelProposal = (id: string) =>
+  request<void>(`/api/ai/proposals/${encodeURIComponent(id)}/cancel`, "POST");
