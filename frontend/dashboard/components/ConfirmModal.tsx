@@ -44,12 +44,12 @@ export default function ConfirmModal({
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-danger/10 text-danger">
           <TriangleAlert aria-hidden="true" className="h-5 w-5" />
         </span>
-        <h2 id={titleId} className="min-w-0 text-lg font-bold break-words">
+        <h2 id={titleId} className={`min-w-0 break-words ${ui.sectionTitle}`}>
           {title}
         </h2>
       </div>
 
-      <div className="mt-4 text-sm">{children}</div>
+      <div className="mt-4 text-body-sm">{children}</div>
 
       {error && (
         <Notice variant="error" className="mt-4">

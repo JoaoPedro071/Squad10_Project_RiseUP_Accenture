@@ -4,6 +4,7 @@ import { contentLabel, pendingNote } from "@/lib/content";
 import type { Catalog } from "@/lib/content";
 import { screenOrientationText } from "@/lib/orientation";
 import { ui } from "@/lib/ui";
+import type { CSSProperties } from "react";
 import type { Client } from "@/types/api";
 import StatusBadge from "./StatusBadge";
 
@@ -15,6 +16,8 @@ type ClientCardProps = {
   number?: number; // modo de identificação
   onOpen: () => void; // abre os detalhes (ScreenModal)
   onFocus: () => void;
+  className?: string; // ex.: animação de entrada (useIntroCascade)
+  style?: CSSProperties;
 };
 
 // Card da lista de telas: a área de cima inteira é UM botão que abre os
@@ -28,12 +31,17 @@ export default function ClientCard({
   number,
   onOpen,
   onFocus,
+  className = "",
+  style,
 }: ClientCardProps) {
   const note = pendingNote(client);
   const detailsId = `client-${client.id}-details`;
 
   return (
-    <article className="interactive flex h-full flex-col rounded-lg border border-border bg-card hover:border-accent-light/60">
+    <article
+      className={`interactive flex h-full flex-col rounded-lg border border-border bg-surface-elevated hover:border-action-text/60 ${className}`}
+      style={style}
+    >
       <button
         type="button"
         onClick={onOpen}
@@ -41,20 +49,20 @@ export default function ClientCard({
         aria-haspopup="dialog"
         aria-label={`Abrir detalhes de ${client.name}`}
         aria-describedby={detailsId}
-        className="interactive flex flex-1 flex-col items-stretch rounded-t-lg p-4 text-left enabled:hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="interactive flex flex-1 flex-col items-stretch rounded-t-lg p-4 text-left enabled:hover:bg-action/10 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className="flex items-start justify-between gap-2">
           <span className="flex min-w-0 items-center gap-3">
-            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent/15 text-accent-light">
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-action/15 text-action-text">
               <Monitor aria-hidden="true" className="h-5 w-5" />
               {number !== undefined && (
-                <span className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-white">
+                <span className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-action px-1 text-caption font-semibold text-action-foreground">
                   <span className="sr-only">Número </span>
                   {number}
                 </span>
               )}
             </span>
-            <span className="text-lg leading-tight font-bold break-words">
+            <span className={`leading-tight break-words ${ui.sectionTitle}`}>
               {client.name}
             </span>
           </span>
@@ -62,26 +70,26 @@ export default function ClientCard({
         </span>
 
         <span id={detailsId} className="flex flex-col">
-          <span className="mt-3 block text-sm">{contentLabel(client, catalog)}</span>
-          <span className="mt-2 flex items-center gap-1.5 text-xs text-muted">
+          <span className="mt-3 block text-body-sm">{contentLabel(client, catalog)}</span>
+          <span className="mt-2 flex items-center gap-1.5 text-caption text-foreground-secondary">
             <RotateCw aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             {screenOrientationText(client)}
           </span>
           {client.orientationMismatch && (
-            <span className="mt-1 flex items-center gap-1.5 text-xs text-status-error">
+            <span className="mt-1 flex items-center gap-1.5 text-caption text-status-error">
               <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               A orientação da tela não combina com o conteúdo
             </span>
           )}
           {note && (
             // Mesmo visual do Notice "warning" (que é um bloco e não pode ficar no botão).
-            <span className="mt-3 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+            <span className="mt-3 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-caption text-warning">
               <TriangleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               {note}
             </span>
           )}
           {busy && (
-            <span className="mt-3 block text-xs font-bold text-accent-soft">
+            <span className="mt-3 block text-caption font-semibold text-info">
               Atualizando...
             </span>
           )}

@@ -1,34 +1,145 @@
 @import "tailwindcss";
 
-/*
- * Marca Accenture no player (modo escuro): fundo preto, roxo da marca e Arial
- * (troque a fonte só aqui quando a licença da Graphik for confirmada).
- */
-:root {
-  --background: #000000;
-  --foreground: #ffffff;
-  --muted: #96968c;
-  --accent: #a100ff;
-  --accent-light: #be82ff;
-  --font-brand: Arial, Helvetica, sans-serif;
+/* ==========================================================================
+ * DESIGN SYSTEM ACCENTURE (modo escuro)
+ * O bloco de tokens abaixo é IGUAL no dashboard e no player
+ * (frontend/client-app/app/globals.css): ao mudar um, mude o outro.
+ *
+ * Camadas:
+ *   1. Primitivos (acn-*): as cores oficiais da marca e os neutros quentes.
+ *      Use só quando nenhum token semântico servir.
+ *   2. Semânticos: o que os componentes devem usar (background, surface,
+ *      foreground, action, focus, status-*...).
+ *
+ * Contraste (WCAG 2.1): todo token de TEXTO tem pelo menos 4,5:1 sobre
+ * background, surface, surface-elevated e surface-hover. O roxo principal
+ * (#A100FF) NÃO tem contraste para texto no escuro: texto roxo usa
+ * action-text (#BE82FF). Estados das telas: sempre com ícone e texto.
+ * ========================================================================== */
+@theme {
+  /* 1. Primitivos: roxos oficiais */
+  --color-acn-purple-950: #460073;
+  --color-acn-purple-800: #7500c0;
+  --color-acn-purple-600: #a100ff; /* roxo principal da marca */
+  --color-acn-purple-500: #a055f5;
+  --color-acn-purple-400: #be82ff;
+  --color-acn-purple-200: #dcafff;
+  --color-acn-purple-100: #e6dcff;
+  --color-acn-purple: var(--color-acn-purple-600);
+
+  /* 1. Primitivos: neutros oficiais */
+  --color-acn-black: #000000;
+  --color-acn-white: #ffffff;
+  --color-acn-gray: #96968c;
+  --color-acn-gray-light: #e6e6dc;
+
+  /* 1. Primitivos: neutros quentes derivados (mesmo matiz do #96968C) */
+  --color-acn-gray-950: #0c0c0a; /* superfície */
+  --color-acn-gray-900: #161613; /* superfície elevada (cards) */
+  --color-acn-gray-850: #20201c; /* hover sobre superfície elevada */
+  --color-acn-gray-800: #2e2e29; /* borda decorativa */
+  --color-acn-gray-600: #6b6b62; /* borda de campo (3:1 ou mais) */
+  --color-acn-gray-500: var(--color-acn-gray);
+  --color-acn-gray-300: #b4b4aa; /* texto secundário com mais destaque */
+  --color-acn-gray-100: var(--color-acn-gray-light);
+
+  /* 2. Semânticos: superfícies e bordas */
+  --color-background: var(--color-acn-black);
+  --color-surface: var(--color-acn-gray-950);
+  --color-surface-elevated: var(--color-acn-gray-900);
+  --color-surface-hover: var(--color-acn-gray-850);
+  --color-border: var(--color-acn-gray-800);
+  --color-border-strong: var(--color-acn-gray-600);
+
+  /* 2. Semânticos: texto */
+  --color-foreground: var(--color-acn-white);
+  --color-foreground-secondary: var(--color-acn-gray);
+  --color-foreground-soft: var(--color-acn-gray-300); /* descrições: entre o branco e o secundário */
+
+  /* 2. Semânticos: ação (roxo) e foco */
+  --color-action: var(--color-acn-purple-600);
+  --color-action-hover: var(--color-acn-purple-800);
+  --color-action-foreground: var(--color-acn-white);
+  --color-action-text: var(--color-acn-purple-400);
+  --color-focus: var(--color-acn-purple-400);
+
+  /* 2. Semânticos: estados das telas e avisos */
+  --color-status-busy: var(--color-acn-purple-400);
+  --color-status-available: #4ade80;
+  --color-status-paused: var(--color-acn-purple-100);
+  --color-status-error: #fb923c;
+  --color-status-off: var(--color-acn-gray);
+  --color-danger: #f87171;
+  --color-warning: #facc15;
+  --color-info: var(--color-acn-purple-100); /* mensagens e avisos informativos */
+
+  /* Fonte: Graphik (next/font/local, definida em app/layout.tsx) */
+  --font-sans: var(--font-graphik, Arial, Helvetica, sans-serif);
+
+  /* Escala tipográfica (razão ~1,6). Cada classe já traz o peso certo:
+   * títulos Semibold (600), abaixo de 12px Medium (500). caption/body-sm/body
+   * NÃO fixam o peso: herdam (Regular no body; Semibold dentro de botão). */
+  --text-micro: 0.6875rem; /* 11px: só rótulos curtos */
+  --text-micro--line-height: 1rem;
+  --text-micro--font-weight: 500;
+  --text-caption: 0.75rem; /* 12px */
+  --text-caption--line-height: 1rem;
+  --text-body-sm: 0.875rem; /* 14px */
+  --text-body-sm--line-height: 1.25rem;
+  --text-body: 1rem; /* 16px */
+  --text-body--line-height: 1.5rem;
+  --text-subtitle: 1.25rem; /* 20px */
+  --text-subtitle--line-height: 1.75rem;
+  --text-subtitle--font-weight: 600;
+  --text-title: 2rem; /* 32px */
+  --text-title--line-height: 2.5rem;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.01em;
+  --text-display: 3.2rem; /* ~51px */
+  --text-display--line-height: 1.1;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.02em;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-light: var(--accent-light);
-  --font-sans: var(--font-brand);
-}
+@layer base {
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+  }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-brand);
-  /* O guia pede texto em peso médio (ou mais) no modo escuro. */
-  font-weight: 500;
-  -webkit-font-smoothing: antialiased;
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
+  }
+
+  /* Contorno de foco visível em tudo (teclado). */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+/* ========================= fim do bloco de tokens ========================= */
+
+/* Troca de conteúdo (components/Crossfade): o novo aparece por cima do
+ * antigo, só com opacidade, em 300 ms. Só o "from": termina na opacidade do
+ * próprio elemento (1). Menos movimento: sem animação, troca direta. */
+@keyframes crossfade-in {
+  from {
+    opacity: 0;
+  }
+}
+@utility animate-crossfade-in {
+  animation: crossfade-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 /* Quem prefere menos movimento: sem animações. */

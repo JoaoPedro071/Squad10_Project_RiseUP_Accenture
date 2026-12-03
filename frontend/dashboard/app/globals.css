@@ -1,71 +1,332 @@
 @import "tailwindcss";
 
-/*
- * Marca Accenture (modo escuro). Fonte: guia da marca e paleta oficial.
- * - Roxo principal #A100FF; no escuro, textos em roxo usam o tom claro (#BE82FF).
- * - Modo escuro: sem azul (o guia só permite rosa e aqua como secundárias).
- * - Estados das telas: sempre com ícone e texto, nunca só a cor.
- * Os nomes antigos (accent, surface, border...) continuam valendo.
- */
-:root {
-  /* neutros */
-  --background: #000000;
-  --surface: #0d0d0d;
-  --card: #141414;
-  --border: #2a2a2a;
-  --foreground: #ffffff;
-  --muted: #96968c;
-  --sand: #e6e6dc;
+/* ==========================================================================
+ * DESIGN SYSTEM ACCENTURE (modo escuro)
+ * O bloco de tokens abaixo é IGUAL no dashboard e no player
+ * (frontend/client-app/app/globals.css): ao mudar um, mude o outro.
+ *
+ * Camadas:
+ *   1. Primitivos (acn-*): as cores oficiais da marca e os neutros quentes.
+ *      Use só quando nenhum token semântico servir.
+ *   2. Semânticos: o que os componentes devem usar (background, surface,
+ *      foreground, action, focus, status-*...).
+ *
+ * Contraste (WCAG 2.1): todo token de TEXTO tem pelo menos 4,5:1 sobre
+ * background, surface, surface-elevated e surface-hover. O roxo principal
+ * (#A100FF) NÃO tem contraste para texto no escuro: texto roxo usa
+ * action-text (#BE82FF). Estados das telas: sempre com ícone e texto.
+ * ========================================================================== */
+@theme {
+  /* 1. Primitivos: roxos oficiais */
+  --color-acn-purple-950: #460073;
+  --color-acn-purple-800: #7500c0;
+  --color-acn-purple-600: #a100ff; /* roxo principal da marca */
+  --color-acn-purple-500: #a055f5;
+  --color-acn-purple-400: #be82ff;
+  --color-acn-purple-200: #dcafff;
+  --color-acn-purple-100: #e6dcff;
+  --color-acn-purple: var(--color-acn-purple-600);
 
-  /* roxos da marca */
-  --accent: #a100ff;
-  --accent-hover: #7500c0;
-  --accent-deep: #460073;
-  --accent-light: #be82ff;
-  --accent-soft: #e6dcff;
+  /* 1. Primitivos: neutros oficiais */
+  --color-acn-black: #000000;
+  --color-acn-white: #ffffff;
+  --color-acn-gray: #96968c;
+  --color-acn-gray-light: #e6e6dc;
 
-  /* estados das telas */
-  --status-busy: #be82ff;
-  --status-available: #4ade80;
-  --status-paused: #e6dcff;
-  --status-error: #fb923c;
-  --status-off: #96968c;
+  /* 1. Primitivos: neutros quentes derivados (mesmo matiz do #96968C) */
+  --color-acn-gray-950: #0c0c0a; /* superfície */
+  --color-acn-gray-900: #161613; /* superfície elevada (cards) */
+  --color-acn-gray-850: #20201c; /* hover sobre superfície elevada */
+  --color-acn-gray-800: #2e2e29; /* borda decorativa */
+  --color-acn-gray-600: #6b6b62; /* borda de campo (3:1 ou mais) */
+  --color-acn-gray-500: var(--color-acn-gray);
+  --color-acn-gray-300: #b4b4aa; /* texto secundário com mais destaque */
+  --color-acn-gray-100: var(--color-acn-gray-light);
 
-  /* avisos */
-  --danger: #f87171;
-  --warning: #facc15;
+  /* 2. Semânticos: superfícies e bordas */
+  --color-background: var(--color-acn-black);
+  --color-surface: var(--color-acn-gray-950);
+  --color-surface-elevated: var(--color-acn-gray-900);
+  --color-surface-hover: var(--color-acn-gray-850);
+  --color-border: var(--color-acn-gray-800);
+  --color-border-strong: var(--color-acn-gray-600);
 
-  /* fonte: Arial até a licença da Graphik ser confirmada (troque só aqui) */
-  --font-brand: Arial, Helvetica, sans-serif;
+  /* 2. Semânticos: texto */
+  --color-foreground: var(--color-acn-white);
+  --color-foreground-secondary: var(--color-acn-gray);
+  --color-foreground-soft: var(--color-acn-gray-300); /* descrições: entre o branco e o secundário */
 
-  /* movimento */
-  --motion-fast: 120ms;
-  --motion-base: 200ms;
-  --motion-slow: 320ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 2. Semânticos: ação (roxo) e foco */
+  --color-action: var(--color-acn-purple-600);
+  --color-action-hover: var(--color-acn-purple-800);
+  --color-action-foreground: var(--color-acn-white);
+  --color-action-text: var(--color-acn-purple-400);
+  --color-focus: var(--color-acn-purple-400);
+
+  /* 2. Semânticos: estados das telas e avisos */
+  --color-status-busy: var(--color-acn-purple-400);
+  --color-status-available: #4ade80;
+  --color-status-paused: var(--color-acn-purple-100);
+  --color-status-error: #fb923c;
+  --color-status-off: var(--color-acn-gray);
+  --color-danger: #f87171;
+  --color-warning: #facc15;
+  --color-info: var(--color-acn-purple-100); /* mensagens e avisos informativos */
+
+  /* Fonte: Graphik (next/font/local, definida em app/layout.tsx) */
+  --font-sans: var(--font-graphik, Arial, Helvetica, sans-serif);
+
+  /* Escala tipográfica (razão ~1,6). Cada classe já traz o peso certo:
+   * títulos Semibold (600), abaixo de 12px Medium (500). caption/body-sm/body
+   * NÃO fixam o peso: herdam (Regular no body; Semibold dentro de botão). */
+  --text-micro: 0.6875rem; /* 11px: só rótulos curtos */
+  --text-micro--line-height: 1rem;
+  --text-micro--font-weight: 500;
+  --text-caption: 0.75rem; /* 12px */
+  --text-caption--line-height: 1rem;
+  --text-body-sm: 0.875rem; /* 14px */
+  --text-body-sm--line-height: 1.25rem;
+  --text-body: 1rem; /* 16px */
+  --text-body--line-height: 1.5rem;
+  --text-subtitle: 1.25rem; /* 20px */
+  --text-subtitle--line-height: 1.75rem;
+  --text-subtitle--font-weight: 600;
+  --text-title: 2rem; /* 32px */
+  --text-title--line-height: 2.5rem;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.01em;
+  --text-display: 3.2rem; /* ~51px */
+  --text-display--line-height: 1.1;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.02em;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-card: var(--card);
-  --color-border: var(--border);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-sand: var(--sand);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-deep: var(--accent-deep);
-  --color-accent-light: var(--accent-light);
-  --color-accent-soft: var(--accent-soft);
-  --color-status-busy: var(--status-busy);
-  --color-status-available: var(--status-available);
-  --color-status-paused: var(--status-paused);
-  --color-status-error: var(--status-error);
-  --color-status-off: var(--status-off);
-  --color-danger: var(--danger);
-  --color-warning: var(--warning);
-  --font-sans: var(--font-brand);
+@layer base {
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
+  }
+
+  /* Contorno de foco visível em tudo (teclado). */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+/* ========================= fim do bloco de tokens ========================= */
+
+/* ==========================================================================
+ * SÓ DO DASHBOARD: tema claro (o player é sempre escuro).
+ * O tema vem do atributo data-theme ("light" | "dark") no <html>, aplicado
+ * antes da pintura pelo script do <head> (app/layout.tsx, lib/theme.ts).
+ * Sem atributo, vale o escuro do bloco acima. Os componentes NÃO mudam:
+ * usam os mesmos tokens semânticos, redefinidos abaixo para o claro.
+ * Contraste (WCAG 2.1) no claro: texto 4,5:1 ou mais sobre background,
+ * surface, surface-elevated, surface-hover e os fundos tingidos (/10, /15);
+ * borda de campo e foco 3:1 ou mais.
+ * ========================================================================== */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+@theme static {
+  /* Neutros quentes derivados para o claro (mesmo matiz do #96968C/#E6E6DC).
+   * static: sempre gerados, mesmo usados só no seletor do claro. */
+  --color-acn-gray-50: #fafaf7; /* claro: superfície elevada (cards) */
+  --color-acn-gray-75: #f5f5f0; /* claro: superfície */
+  --color-acn-gray-150: #edede5; /* claro: hover sobre card */
+  --color-acn-gray-200: #dcdcd0; /* claro: borda decorativa */
+  --color-acn-gray-550: #7c7c73; /* claro: borda de campo (3,3:1 ou mais) */
+  --color-acn-gray-650: #5c5c54; /* claro: texto secundário (5:1 ou mais) */
+  --color-acn-gray-750: #3d3d37; /* claro: descrições (7,7:1 ou mais) */
+
+  /* Tokens só do dashboard (valores do escuro; o claro redefine abaixo) */
+  --color-shade: var(--color-acn-black); /* cor das sombras (shadow-shade/40) */
+  --color-scrim: var(--color-acn-black); /* camada atrás de modal e menu */
+  --color-screen: var(--color-acn-black); /* a tela física (prévias): preta nos dois temas */
+  --color-screen-foreground: var(--color-acn-gray); /* ícone sobre a tela preta (7:1) */
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* Tema claro: os mesmos tokens semânticos com os valores para fundo branco.
+ * Sem a camada (unlayered) para valer sobre os valores do @theme. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* superfícies e bordas */
+  --color-background: var(--color-acn-white);
+  --color-surface: var(--color-acn-gray-75);
+  --color-surface-elevated: var(--color-acn-gray-50);
+  --color-surface-hover: var(--color-acn-gray-150);
+  --color-border: var(--color-acn-gray-200);
+  --color-border-strong: var(--color-acn-gray-550);
+
+  /* texto */
+  --color-foreground: var(--color-acn-black);
+  --color-foreground-secondary: var(--color-acn-gray-650);
+  --color-foreground-soft: var(--color-acn-gray-750);
+
+  /* ação e foco: #A100FF é o fundo do botão (branco sobre ele: 5,3:1); texto
+   * roxo usa o #7500C0 (5,7:1 ou mais), pois o #A100FF cai abaixo de AA nos
+   * fundos tingidos. */
+  --color-action: var(--color-acn-purple-600);
+  --color-action-hover: var(--color-acn-purple-800);
+  --color-action-foreground: var(--color-acn-white);
+  --color-action-text: var(--color-acn-purple-800);
+  --color-focus: var(--color-acn-purple-600);
+
+  /* estados e avisos: versões escuras (4,6:1 ou mais no fundo tingido) */
+  --color-status-busy: var(--color-acn-purple-800);
+  --color-status-available: #166534;
+  --color-status-paused: var(--color-acn-purple-950);
+  --color-status-error: #9a3412;
+  --color-status-off: var(--color-acn-gray-650);
+  --color-danger: #b91c1c;
+  --color-warning: #854d0e;
+  --color-info: var(--color-acn-purple-950);
+
+  /* sombras e camadas mais suaves: o preto translúcido multiplica o /40, /60
+   * das classes (ex.: shadow-shade/40 vira 14% de preto). */
+  --color-shade: rgb(0 0 0 / 0.35);
+  --color-scrim: rgb(0 0 0 / 0.6);
+}
+
+/* Movimento (só do dashboard). */
+:root {
+  --motion-fast: 150ms; /* transições de hover e toque (utilitário interactive) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Animações de entrada e saída (classes animate-* abaixo) */
+  --anim-duration: 200ms; /* entradas: página, cards, modais */
+  --anim-duration-exit: 150ms; /* saídas */
+  --anim-stagger: 30ms; /* passo da cascata dos cards (hooks/useIntroCascade) */
+}
+
+/* Atraso de cada elemento (cascata): style={{ "--anim-delay": "60ms" }}.
+ * Não herda: um modal aberto dentro de um card não pega o atraso do card. */
+@property --anim-delay {
+  syntax: "<time>";
+  inherits: false;
+  initial-value: 0ms;
+}
+
+/* ==========================================================================
+ * ANIMAÇÕES DE ENTRADA E SAÍDA: só transform e opacity (a placa de vídeo
+ * anima sem refazer o layout nem repintar).
+ * - Entradas só definem o "from": o elemento termina no próprio estilo (ex.:
+ *   card inativo com opacity-60 para em 0,6, sem pular de 1 para 0,6).
+ *   fill "backwards": parado no "from" durante o atraso; ao terminar, não
+ *   segura nada (sem camada extra presa no elemento).
+ * - Saídas só definem o "to" e seguram o fim (forwards) até o elemento sair.
+ * - Menos movimento (prefers-reduced-motion): sem animação, o elemento
+ *   aparece direto no estado final.
+ * ========================================================================== */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes fade-up-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes zoom-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Entradas */
+@utility animate-fade-up {
+  animation: fade-up var(--anim-duration) var(--ease-out) var(--anim-delay) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-fade-in {
+  animation: fade-in var(--anim-duration) var(--ease-out) var(--anim-delay) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-zoom-in {
+  animation: zoom-in var(--anim-duration) var(--ease-out) var(--anim-delay) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Pins da planta (PlanPin): fade + scale 0,9 → 1, em cascata de 20 ms.
+ * Vai num elemento INTERNO do pin: o externo usa translate para se
+ * posicionar e não pode ser tocado pela animação. */
+@keyframes pin-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@utility animate-pin-in {
+  animation: pin-in var(--anim-duration) var(--ease-out) var(--anim-delay) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Saídas */
+@utility animate-fade-up-out {
+  animation: fade-up-out var(--anim-duration-exit) var(--ease-out) var(--anim-delay) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-fade-out {
+  animation: fade-out var(--anim-duration-exit) var(--ease-out) var(--anim-delay) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-zoom-out {
+  animation: zoom-out var(--anim-duration-exit) var(--ease-out) var(--anim-delay) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@theme {
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
@@ -77,6 +338,14 @@
 @theme {
   --animate-status-ring-slow: status-ring 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
   --animate-status-ring-fast: status-ring 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  /* "Pulo" da bolinha quando o estado da tela muda (uma vez, 250 ms). */
+  --animate-status-bump: status-bump 250ms var(--ease-out);
+
+  @keyframes status-bump {
+    50% {
+      transform: scale(1.4);
+    }
+  }
 
   @keyframes status-ring {
     0% {
@@ -90,24 +359,10 @@
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-brand);
-  /* O guia pede texto em peso médio (ou mais) no modo escuro. */
-  font-weight: 500;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Contorno de foco visível em tudo (teclado). */
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Transição curta para botões, links e cards. */
+/* Transição curta para botões, links e cards. Sem box-shadow (sombra não
+ * anima: repintar a sombra a cada quadro custa caro). */
 @utility interactive {
-  transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+  transition-property: color, background-color, border-color, opacity, scale;
   transition-duration: var(--motion-fast);
   transition-timing-function: var(--ease-out);
   &:active:not(:disabled) {
@@ -115,12 +370,12 @@ body {
   }
 }
 
-/* Barra de rolagem fina e escura (áreas que rolam por dentro, ex.: modal da
- * tela). Só aparece com overflow-y-auto quando o conteúdo passa. Firefox e
+/* Barra de rolagem fina na cor do texto do tema, translúcida (áreas que
+ * rolam por dentro, ex.: modal da tela). Só aparece com overflow-y-auto quando o conteúdo passa. Firefox e
  * Chrome/Edge novos usam scrollbar-width/color; os demais, ::-webkit-scrollbar. */
 @utility scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+  scrollbar-color: color-mix(in oklab, var(--color-foreground) 15%, transparent) transparent;
   &::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -129,11 +384,11 @@ body {
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgb(255 255 255 / 0.15);
+    background: color-mix(in oklab, var(--color-foreground) 15%, transparent);
     border-radius: 9999px;
   }
   &::-webkit-scrollbar-thumb:hover {
-    background: rgb(255 255 255 / 0.25);
+    background: color-mix(in oklab, var(--color-foreground) 25%, transparent);
   }
   &::-webkit-scrollbar-button {
     display: none;

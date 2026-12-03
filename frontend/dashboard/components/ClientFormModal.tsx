@@ -78,21 +78,21 @@ export default function ClientFormModal({ client, onClose }: ClientFormModalProp
   return (
     <dialog ref={dialogRef} onClose={onClose} aria-labelledby={titleId} className={ui.dialog}>
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent/15 text-accent-light">
+        <span className={ui.iconTile}>
           <Icon aria-hidden="true" className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <h2 id={titleId} className="text-lg font-bold">
+          <h2 id={titleId} className={ui.sectionTitle}>
             {renaming ? "Renomear tela" : "Nova tela"}
           </h2>
-          {renaming && <p className="truncate text-sm text-muted">{client.name}</p>}
+          {renaming && <p className="truncate text-body-sm text-foreground-secondary">{client.name}</p>}
         </div>
       </div>
 
       {created ? (
         <div className="mt-4 flex flex-col gap-3">
           <Notice variant="success">Tela criada.</Notice>
-          <p className="text-sm">
+          <p className="text-body-sm">
             Abra este endereço na máquina ligada à tela (em tela cheia):
           </p>
           <PlayerAddress clientId={created.id} />

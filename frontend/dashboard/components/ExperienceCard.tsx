@@ -4,6 +4,7 @@ import { Eye, EyeOff, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import { orientationLabel } from "@/lib/orientation";
 import { ui } from "@/lib/ui";
 import { ApiError, setExperienceActive } from "@/services/api";
@@ -14,12 +15,16 @@ type ExperienceCardProps = {
   experience: Experience;
   inUseCount: number; // telas com esta experiência atribuída
   canManage: boolean; // Coordenação: pode editar e inativar
+  className?: string; // ex.: animação de entrada (useIntroCascade)
+  style?: CSSProperties;
 };
 
 export default function ExperienceCard({
   experience,
   inUseCount,
   canManage,
+  className = "",
+  style,
 }: ExperienceCardProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -48,19 +53,20 @@ export default function ExperienceCard({
   // embaixo: os botões ficam na mesma altura em todos os cards da linha.
   return (
     <article
-      className={`${ui.cardFrame} ${experience.active ? "" : "opacity-60"}`}
+      className={`${ui.cardFrame} ${experience.active ? "" : "opacity-60"} ${className}`}
+      style={style}
     >
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="text-lg leading-tight font-bold">{experience.title}</h2>
+          <h2 className={`leading-tight ${ui.sectionTitle}`}>{experience.title}</h2>
           {!experience.active && <span className={ui.chip}>Inativa</span>}
         </div>
         {experience.description && (
-          <p className="mt-2 text-sm text-foreground/80">
+          <p className="mt-2 text-body-sm text-foreground-soft">
             {experience.description}
           </p>
         )}
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-caption text-foreground-secondary">
           Página web · {orientationLabel[experience.orientation]}
           {inUseCount > 0 &&
             ` · Em ${inUseCount} ${inUseCount === 1 ? "tela" : "telas"}`}

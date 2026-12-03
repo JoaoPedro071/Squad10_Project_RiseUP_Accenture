@@ -1,11 +1,18 @@
-// Símbolo ">" oficial da Accenture (arquivo GreatherThan.svg do pacote da marca).
+import Image from "next/image";
+
+// Símbolo ">" OFICIAL da Accenture: o arquivo do pacote da marca
+// (public/brand/GreatherThan.svg), sem mudar desenho, cor ou opacidade.
+// Decorativo (alt vazio): o texto ao lado diz o que é. O tamanho vem do
+// className (em vmin, acompanha a tela); width/height só dão a proporção 1:1.
 export default function GreaterThan({ className = "h-8 w-8" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 1000 1000" aria-hidden="true" className={className}>
-      <polygon
-        fill="#8800f9"
-        points="97.5 676.1 567.9 500.9 97.5 316.9 97.5 74.2 902.5 398.4 902.5 599.9 97.5 925.8 97.5 676.1"
-      />
-    </svg>
+    <Image
+      src="/brand/GreatherThan.svg"
+      alt=""
+      width={1000}
+      height={1000}
+      loading="eager"
+      className={className}
+    />
   );
 }

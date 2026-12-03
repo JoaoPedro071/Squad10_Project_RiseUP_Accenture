@@ -37,19 +37,19 @@ export default function FocusModal({
       className={ui.dialog}
     >
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent/15 text-accent-light">
+        <span className={ui.iconTile}>
           <Focus aria-hidden="true" className="h-5 w-5" />
         </span>
         <div>
-          <h2 id="focus-title" className="text-lg font-bold">
+          <h2 id="focus-title" className={ui.sectionTitle}>
             Ativar Modo foco
           </h2>
-          <p className="text-sm text-muted">Apresentar em {client.name}</p>
+          <p className="text-body-sm text-foreground-secondary">Apresentar em {client.name}</p>
         </div>
       </div>
 
-      <div className="mt-4 text-sm">
-        <p className="font-bold">Estas telas ficarão em pausa (tela preta):</p>
+      <div className="mt-4 text-body-sm">
+        <p className="font-semibold">Estas telas ficarão em pausa (tela preta):</p>
         {connected.length > 0 ? (
           <ul className="mt-1 list-disc pl-5">
             {connected.map((c) => (
@@ -57,11 +57,11 @@ export default function FocusModal({
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-muted">Nenhuma outra tela conectada.</p>
+          <p className="mt-1 text-foreground-secondary">Nenhuma outra tela conectada.</p>
         )}
 
         {off.length > 0 && (
-          <div className="mt-3 text-muted">
+          <div className="mt-3 text-foreground-secondary">
             <p>
               Desligadas agora (entram em pausa se reconectarem durante o foco):
             </p>

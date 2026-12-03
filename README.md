@@ -105,9 +105,10 @@ Todas as rotas do dashboard exigem login; catálogo, stand-by, posições e cada
 - [x] Catálogo completo: editar e inativar experiências, editar imagens
 - [x] Tempo real com WebSocket, confirmação de recebimento e modo de identificação
 - [x] Login no dashboard com perfis Coordenação e Apoio
-- [x] Marca Accenture no dashboard e no player (cores, Arial, ícones lucide, símbolo ">")
+- [x] Marca Accenture no dashboard e no player (cores, Graphik, ícones lucide, logo e símbolo ">" oficiais)
 - [x] Cadastro de telas e página Telas como no protótipo (métricas e busca)
 - [x] Planta e menu como no protótipo: menu lateral, planta em tela cheia, pins com estado e cadeado, zoom, busca com botão de criar nas listas e orientação da tela atualizada na hora
+- [x] Animações no dashboard e no player
 - [ ] Pareamento das telas (código e token por tela)
 - [ ] Planta real do espaço (aguardando o design)
 - [ ] Assistente de IA com confirmação do usuário

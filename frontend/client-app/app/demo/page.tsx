@@ -136,42 +136,42 @@ export default async function DemoPage({
   const content = demos[themeParam ?? "ia"] ?? demos.ia;
 
   return (
-    <main className="flex h-screen w-screen flex-col overflow-hidden bg-[#0b1020] p-6 text-white sm:p-10">
-      <header className="flex items-center justify-between gap-4 border-b border-white/15 pb-5">
+    <main className="flex h-screen w-screen flex-col overflow-hidden bg-background p-6 text-foreground sm:p-10">
+      <header className="flex items-center justify-between gap-4 border-b border-border pb-5">
         <div>
-          <p className="text-xs font-semibold tracking-[0.25em] text-violet-300">
+          <p className="text-caption font-semibold tracking-[0.25em] text-action-text">
             RISEUP · INNOVATION CENTER
           </p>
 
-          <p className="mt-1 text-xs text-white/50">
+          <p className="mt-1 text-caption text-foreground-secondary">
             EXPERIÊNCIA DIGITAL
           </p>
         </div>
 
-        <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1.5 text-[10px] font-semibold tracking-wider text-emerald-200 sm:text-xs">
+        <span className="rounded-full border border-action-text/40 bg-action/10 px-3 py-1.5 text-micro tracking-wider text-action-text sm:text-caption">
           DEMONSTRAÇÃO
         </span>
       </header>
 
       <section className="flex flex-1 flex-col justify-center py-7">
-        <p className="mb-3 text-xs font-semibold tracking-[0.25em] text-violet-300 sm:text-sm">
+        <p className="mb-3 text-caption font-semibold tracking-[0.25em] text-action-text sm:text-body-sm">
           {content.category}
         </p>
 
-        <h1 className="max-w-4xl text-3xl font-semibold tracking-tight sm:text-5xl">
+        <h1 className="max-w-4xl text-title sm:text-display">
           {content.title}
         </h1>
 
-        <p className="mt-4 max-w-2xl text-sm leading-6 text-white/65 sm:text-lg sm:leading-8">
+        <p className="mt-4 max-w-2xl text-body-sm text-foreground-soft sm:text-body">
           {content.description}
         </p>
 
-        <div className="mt-8 rounded-2xl border border-violet-300/20 bg-violet-300/10 p-5 sm:mt-10 sm:p-7">
-          <p className="text-xs font-semibold tracking-wider text-violet-200">
+        <div className="mt-8 rounded-2xl border border-action-text/20 bg-action/10 p-5 sm:mt-10 sm:p-7">
+          <p className="text-caption font-semibold tracking-wider text-action-text">
             {content.status}
           </p>
 
-          <p className="mt-2 text-lg font-medium sm:text-2xl">
+          <p className="mt-2 text-subtitle">
             {content.highlight}
           </p>
         </div>
@@ -180,17 +180,17 @@ export default async function DemoPage({
           {content.metrics.map((metric) => (
             <article
               key={metric.label}
-              className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5"
+              className="rounded-2xl border border-border bg-surface-elevated p-4 sm:p-5"
             >
-              <p className="text-xs text-white/55 sm:text-sm">
+              <p className="text-caption text-foreground-secondary sm:text-body-sm">
                 {metric.label}
               </p>
 
-              <p className="mt-2 text-2xl font-semibold sm:text-3xl">
+              <p className="mt-2 text-subtitle sm:text-title">
                 {metric.value}
               </p>
 
-              <p className="mt-1 text-xs text-white/40">
+              <p className="mt-1 text-caption text-foreground-secondary">
                 {metric.note}
               </p>
             </article>
@@ -198,7 +198,7 @@ export default async function DemoPage({
         </div>
       </section>
 
-      <footer className="flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[10px] text-white/35 sm:text-xs">
+      <footer className="flex items-center justify-between gap-3 border-t border-border pt-4 text-micro text-foreground-secondary sm:text-caption">
         <span>
           Ambiente de demonstração · Dados ilustrativos
         </span>

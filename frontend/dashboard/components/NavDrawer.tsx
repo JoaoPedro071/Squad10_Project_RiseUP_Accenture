@@ -18,6 +18,7 @@ import { canManage } from "@/lib/permissions";
 import type { User } from "@/types/api";
 import BrandMark from "./BrandMark";
 import LogoutButton from "./LogoutButton";
+import ThemeSwitcher from "./ThemeSwitcher";
 
 const links = [
   { href: "/", label: "Planta", icon: MapIcon },
@@ -102,7 +103,7 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-250 ease-[var(--ease-out)] ${
+        className={`fixed inset-0 z-40 bg-scrim/60 transition-opacity duration-250 ease-[var(--ease-out)] ${
           open ? "opacity-100 will-change-[opacity]" : "pointer-events-none opacity-0"
         }`}
       />
@@ -127,11 +128,14 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
             type="button"
             onClick={onClose}
             aria-label="Fechar menu"
-            className="interactive flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-accent/10"
+            className="interactive flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-action/10"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
-          <BrandMark />
+          {/* O painel tem 288 px (264 úteis) e a marca usa ~259 px ao lado do
+              X. Abaixo de 340 px de tela o painel encolhe (85% da largura) e o
+              título não cabe: fica só o símbolo (o título segue no HTML). */}
+          <BrandMark nameClassName="max-[340px]:sr-only" />
         </div>
 
         <nav aria-label="Principal" className="flex-1 overflow-y-auto p-3">
@@ -144,17 +148,17 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
                     href={href}
                     aria-current={active ? "page" : undefined}
                     onClick={onClose}
-                    className={`interactive relative flex h-12 items-center gap-3 overflow-hidden rounded-md px-4 text-sm ${
+                    className={`interactive relative flex h-12 items-center gap-3 overflow-hidden rounded-md px-4 text-body-sm ${
                       active
-                        ? "bg-accent/15 font-bold text-accent-light"
-                        : "text-muted hover:bg-accent/10 hover:text-foreground"
+                        ? "bg-action/15 font-semibold text-action-text"
+                        : "text-foreground-secondary hover:bg-action/10 hover:text-foreground"
                     }`}
                   >
                     {active && (
                       // Barra roxa da página atual (além da cor e do negrito).
                       <span
                         aria-hidden="true"
-                        className="absolute inset-y-0 left-0 w-[3px] bg-accent"
+                        className="absolute inset-y-0 left-0 w-[3px] bg-action"
                       />
                     )}
                     <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
@@ -169,13 +173,20 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
           </ul>
         </nav>
 
-        {/* Rodapé: um único bloco com nome e perfil à esquerda (o nome trunca)
-            e Sair à direita, centralizados na vertical. */}
-        <div className="shrink-0 border-t border-border p-3">
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-3">
+        {/* Rodapé: o tema (Sistema, Claro, Escuro) e, embaixo, um único bloco
+            com nome e perfil à esquerda (o nome trunca) e Sair à direita,
+            centralizados na vertical. */}
+        <div className="flex shrink-0 flex-col gap-3 border-t border-border p-3">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <span aria-hidden="true" className="text-caption text-foreground-secondary">
+              Tema
+            </span>
+            <ThemeSwitcher />
+          </div>
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-elevated p-3">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">{user.name}</p>
-              <p className="truncate text-xs text-muted">{roleLabel[user.role]}</p>
+              <p className="truncate text-body-sm font-semibold">{user.name}</p>
+              <p className="truncate text-caption text-foreground-secondary">{roleLabel[user.role]}</p>
             </div>
             <LogoutButton />
           </div>

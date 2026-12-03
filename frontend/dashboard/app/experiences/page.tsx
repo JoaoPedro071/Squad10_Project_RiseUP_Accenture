@@ -34,10 +34,10 @@ export default async function ExperiencesPage({
   }
 
   const tabClass = (selected: boolean) =>
-    `interactive inline-flex min-h-11 items-center rounded-md px-4 text-sm ${
+    `interactive inline-flex min-h-11 items-center rounded-md px-4 text-body-sm ${
       selected
-        ? "bg-accent/15 font-bold text-accent-light"
-        : "text-muted hover:bg-accent/10 hover:text-foreground"
+        ? "bg-action/15 font-semibold text-action-text"
+        : "text-foreground-secondary hover:bg-action/10 hover:text-foreground"
     }`;
 
   return (

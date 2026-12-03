@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useBoard } from "@/hooks/useBoard";
+import { useIntroCascade } from "@/hooks/useIntroCascade";
 import { matches } from "@/lib/search";
 import { ui } from "@/lib/ui";
 import type { Client, Experience, FocusState, Image } from "@/types/api";
@@ -48,6 +49,11 @@ export default function ClientsBoard({
   // Métricas: mudam sozinhas a cada aviso do WebSocket.
   const count = (test: (c: Client) => boolean) => clients.filter(test).length;
 
+  // Cascata só na 1ª carga: as 4 métricas (posições 0 a 3) e, depois, os
+  // cards das telas (a partir da 4).
+  const intro = useIntroCascade();
+  const METRICS = 4;
+
   return (
     <>
       {focus && (
@@ -63,13 +69,18 @@ export default function ClientsBoard({
         aria-label="Resumo das telas"
         className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <MetricCard label="Telas cadastradas" value={clients.length} />
-        <MetricCard label="Conectadas" value={count((c) => c.status !== "off")} />
-        <MetricCard label="Em uso" value={count((c) => c.status === "busy")} />
+        <MetricCard label="Telas cadastradas" value={clients.length} {...intro(0)} />
+        <MetricCard
+          label="Conectadas"
+          value={count((c) => c.status !== "off")}
+          {...intro(1)}
+        />
+        <MetricCard label="Em uso" value={count((c) => c.status === "busy")} {...intro(2)} />
         <MetricCard
           label="Com erro"
           value={count((c) => c.status === "error")}
           alert
+          {...intro(3)}
         />
       </section>
 
@@ -94,14 +105,15 @@ export default function ClientsBoard({
       />
 
       {shown.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
+        <p className={ui.emptyState}>
           {clients.length === 0 ? "Nenhuma tela cadastrada." : "Nenhuma tela encontrada."}
         </p>
       ) : (
         <div className={ui.cardGrid}>
-          {shown.map((client) => (
+          {shown.map((client, index) => (
             <ClientCard
               key={client.id}
+              {...intro(METRICS + index)}
               client={client}
               catalog={{ experiences, images }}
               busy={board.busyId === client.id}

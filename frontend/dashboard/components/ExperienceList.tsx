@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { useIntroCascade } from "@/hooks/useIntroCascade";
 import { matches } from "@/lib/search";
 import { ui } from "@/lib/ui";
 import type { Experience } from "@/types/api";
@@ -30,6 +31,7 @@ export default function ExperienceList({
 }: ExperienceListProps) {
   const [query, setQuery] = useState("");
   const shown = experiences.filter((e) => matches(query, e.title, e.description));
+  const intro = useIntroCascade(); // cascata só na 1ª carga
 
   return (
     <>
@@ -48,16 +50,17 @@ export default function ExperienceList({
       />
 
       {experiences.length === 0 ? (
-        <p className="text-muted">{emptyMessage}</p>
+        <p className="text-foreground-secondary">{emptyMessage}</p>
       ) : shown.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
+        <p className={ui.emptyState}>
           Nenhuma experiência encontrada.
         </p>
       ) : (
         <div className={ui.cardGrid}>
-          {shown.map((experience) => (
+          {shown.map((experience, index) => (
             <ExperienceCard
               key={experience.id}
+              {...intro(index)}
               experience={experience}
               inUseCount={inUseCounts[experience.id] ?? 0}
               canManage={canManage}

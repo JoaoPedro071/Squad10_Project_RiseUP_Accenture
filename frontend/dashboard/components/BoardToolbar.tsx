@@ -39,7 +39,7 @@ export default function BoardToolbar({
       {/* Sempre no HTML (o leitor de tela anuncia quando a mensagem aparece),
           mas sem ocupar espaço vazia: sr-only a tira do fluxo, então o gap
           do flex também não conta. */}
-      <p role="status" aria-live="polite" className="text-sm text-accent-soft empty:sr-only">
+      <p role="status" aria-live="polite" className="text-body-sm text-info empty:sr-only">
         {message}
       </p>
     </div>

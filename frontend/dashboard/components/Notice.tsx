@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 // Aviso com ícone: info, sucesso, atenção ou erro.
 const variants = {
-  info: { icon: Info, style: "border-accent-light/40 bg-accent/10 text-accent-soft" },
+  info: { icon: Info, style: "border-action-text/40 bg-action/10 text-info" },
   success: {
     icon: CircleCheck,
     style: "border-status-available/40 bg-status-available/10 text-status-available",
@@ -23,7 +23,7 @@ export default function Notice({ variant = "info", children, className = "" }: N
   return (
     <div
       role={variant === "error" ? "alert" : "status"}
-      className={`flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${style} ${className}`}
+      className={`flex items-start gap-2 rounded-md border px-3 py-2 text-body-sm ${style} ${className}`}
     >
       <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
       <div>{children}</div>
