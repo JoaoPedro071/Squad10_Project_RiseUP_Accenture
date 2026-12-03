@@ -6,13 +6,31 @@ import type { DisplayState } from "@/types/api";
 
 type ExperienceDisplayProps = {
   state: DisplayState;
+  /** O conteúdo terminou de carregar (iframe ou imagem; na imagem, também
+   * quando falha). O Crossfade espera isso para tirar o conteúdo antigo. */
+  onReady?: () => void;
 };
+
+/** Identifica o CONTEÚDO na tela: muda quando é preciso trocar (crossfade).
+ * Mesmo conteúdo com outra versão (ex.: título editado) não troca. */
+export function displayKey(state: DisplayState): string {
+  if (state.kind === "paused") return "paused";
+  if (state.kind === "experience") return `experience:${state.experience.id}:${state.experience.url}`;
+  // Imagem atribuída e stand-by com a mesma imagem: o mesmo <img>, como antes.
+  return state.image ? `image:${state.image.url}` : "standby";
+}
+
+/** Conteúdo que carrega de fora (iframe, imagem): o antigo só sai depois que
+ * ele carregar (ou após o tempo limite), para não piscar preto. */
+export function waitsForLoad(state: DisplayState): boolean {
+  return state.kind === "experience" || ((state.kind === "image" || state.kind === "standby") && state.image !== null);
+}
 
 function BlackScreen({ label }: { label: string }) {
   return <div role="img" aria-label={label} className="h-screen w-screen bg-background" />;
 }
 
-export default function ExperienceDisplay({ state }: ExperienceDisplayProps) {
+export default function ExperienceDisplay({ state, onReady }: ExperienceDisplayProps) {
   // Endereço da última imagem que falhou ao carregar (estado local do player).
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
@@ -27,6 +45,7 @@ export default function ExperienceDisplay({ state }: ExperienceDisplayProps) {
       <iframe
         src={experience.url}
         title={experience.title}
+        onLoad={onReady}
         className="h-screen w-screen border-0"
       />
     );
@@ -57,7 +76,11 @@ export default function ExperienceDisplay({ state }: ExperienceDisplayProps) {
     <img
       src={image.url}
       alt={image.title}
-      onError={() => setFailedUrl(image.url)}
+      onLoad={onReady}
+      onError={() => {
+        setFailedUrl(image.url);
+        onReady?.();
+      }}
       className="h-screen w-screen bg-background object-contain"
     />
   );

@@ -1,33 +1,48 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 
-// Cascata de entrada dos cards (fade-up, 30 ms entre um e outro), só na
-// PRIMEIRA carga da página. Os 12 primeiros animam; os demais aparecem direto.
-const MAX_ANIMATED = 12;
-const STAGGER_MS = 30; // mesmo valor de --anim-stagger (globals.css)
-const DURATION_MS = 200; // mesmo valor de --anim-duration
-// Depois disso todos já terminaram; a cascata se desliga.
-const INTRO_MS = (MAX_ANIMATED - 1) * STAGGER_MS + DURATION_MS + 50;
+// Cascata de entrada (um item depois do outro), só na PRIMEIRA carga da
+// página. Os primeiros `max` itens animam; os demais aparecem direto.
+// Padrão dos cards: fade-up, 30 ms entre um e outro, no máximo 12.
+const DURATION_MS = 200; // mesmo valor de --anim-duration (globals.css)
+
+type IntroOptions = {
+  max?: number;
+  stagger?: number; // ms entre um item e o próximo (cards: --anim-stagger)
+  className?: string; // classe da animação (globals.css)
+};
 
 export type IntroProps = { className?: string; style?: CSSProperties };
 
-/** Devolve, para a posição de cada card, a classe e o atraso da entrada.
- * Passado o tempo da cascata, devolve {} para todos: cards que aparecem
- * depois (busca filtrando, aviso em tempo real) entram sem animar. Tirar a
- * classe de um card que já terminou de animar não muda nada na tela. */
-export function useIntroCascade(): (index: number) => IntroProps {
+/** Atraso (ms) de cada posição enquanto a cascata está ligada; null quando
+ * a posição não anima. Passado o tempo da cascata, null para todos: itens
+ * que aparecem depois (busca filtrando, aviso em tempo real) entram sem
+ * animar. Tirar a classe de um item que já terminou de animar não muda nada
+ * na tela. Devolve número (não objeto) para não quebrar o React.memo. */
+export function useIntroDelay({ max = 12, stagger = 30 }: IntroOptions = {}) {
   const [intro, setIntro] = useState(true);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setIntro(false), INTRO_MS);
+    // Depois disso todos já terminaram; a cascata se desliga.
+    const total = (max - 1) * stagger + DURATION_MS + 50;
+    const timer = window.setTimeout(() => setIntro(false), total);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [max, stagger]);
 
-  return (index) =>
-    intro && index < MAX_ANIMATED
-      ? {
-          className: "animate-fade-up",
-          style: { "--anim-delay": `${index * STAGGER_MS}ms` } as CSSProperties,
-        }
-      : {};
+  return (index: number): number | null =>
+    intro && index < max ? index * stagger : null;
+}
+
+/** Atraso em forma de props (classe + --anim-delay) para espalhar no item. */
+export function introProps(className: string, delay: number | null): IntroProps {
+  return delay === null
+    ? {}
+    : { className, style: { "--anim-delay": `${delay}ms` } as CSSProperties };
+}
+
+/** Cards: devolve, para a posição de cada card, a classe e o atraso. */
+export function useIntroCascade(options: IntroOptions = {}): (index: number) => IntroProps {
+  const delayOf = useIntroDelay(options);
+  const className = options.className ?? "animate-fade-up";
+  return (index) => introProps(className, delayOf(index));
 }

@@ -292,6 +292,22 @@
   }
 }
 
+/* Pins da planta (PlanPin): fade + scale 0,9 → 1, em cascata de 20 ms.
+ * Vai num elemento INTERNO do pin: o externo usa translate para se
+ * posicionar e não pode ser tocado pela animação. */
+@keyframes pin-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@utility animate-pin-in {
+  animation: pin-in var(--anim-duration) var(--ease-out) var(--anim-delay) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* Saídas */
 @utility animate-fade-up-out {
   animation: fade-up-out var(--anim-duration-exit) var(--ease-out) var(--anim-delay) forwards;
@@ -324,6 +340,14 @@
 @theme {
   --animate-status-ring-slow: status-ring 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
   --animate-status-ring-fast: status-ring 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  /* "Pulo" da bolinha quando o estado da tela muda (uma vez, 250 ms). */
+  --animate-status-bump: status-bump 250ms var(--ease-out);
+
+  @keyframes status-bump {
+    50% {
+      transform: scale(1.4);
+    }
+  }
 
   @keyframes status-ring {
     0% {

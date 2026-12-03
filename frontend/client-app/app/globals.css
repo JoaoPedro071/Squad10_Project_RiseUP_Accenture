@@ -127,6 +127,21 @@
 }
 /* ========================= fim do bloco de tokens ========================= */
 
+/* Troca de conteúdo (components/Crossfade): o novo aparece por cima do
+ * antigo, só com opacidade, em 300 ms. Só o "from": termina na opacidade do
+ * próprio elemento (1). Menos movimento: sem animação, troca direta. */
+@keyframes crossfade-in {
+  from {
+    opacity: 0;
+  }
+}
+@utility animate-crossfade-in {
+  animation: crossfade-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* Quem prefere menos movimento: sem animações. */
 @media (prefers-reduced-motion: reduce) {
   *,

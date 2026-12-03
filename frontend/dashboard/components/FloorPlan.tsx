@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useBoard } from "@/hooks/useBoard";
+import { useIntroDelay } from "@/hooks/useIntroCascade";
 import { usePlanZoom } from "@/hooks/usePlanZoom";
 import { clampPosition, FALLBACK_LIMITS, limits } from "@/lib/planBounds";
 import type { Size } from "@/lib/planBounds";
@@ -48,6 +49,9 @@ export default function FloorPlan({
 }: FloorPlanProps) {
   const board = useBoard(initialClients, initialFocus);
   const { clients, focus } = board;
+  // Entrada dos pins em cascata (20 ms por pin, até 20), só ao abrir a
+  // planta: atualizações em tempo real, zoom e arraste não reanimam.
+  const pinIntro = useIntroDelay({ max: 20, stagger: 20 });
 
   // planRef = a "janela" da planta (com borda, overflow-hidden);
   // stageRef = o "palco" dentro dela, que recebe o zoom e onde ficam os pins.
@@ -383,6 +387,7 @@ export default function FloorPlan({
                   busy={board.busyId === client.id}
                   // O primeiro pin é medido (vale para todos).
                   measureRef={index === 0 ? setFirstPin : undefined}
+                  introDelay={pinIntro(index)}
                   actions={pinActions}
                 />
               );
