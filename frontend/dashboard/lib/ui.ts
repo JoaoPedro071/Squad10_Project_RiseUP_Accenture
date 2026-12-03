@@ -1,4 +1,5 @@
-// Estilos compartilhados do dashboard (marca Accenture, modo escuro).
+// Estilos compartilhados do dashboard (marca Accenture, temas claro e escuro:
+// os tokens mudam com o data-theme do <html>; as classes são as mesmas).
 // Use estes nomes nos componentes, em vez de repetir as classes.
 
 const buttonBase =
@@ -76,7 +77,7 @@ export const ui = {
     "inline-flex items-center rounded-full border border-action-text/50 px-2 py-0.5 text-caption text-action-text",
   /** Fundo e caixa dos modais (<dialog>). */
   dialog:
-    "m-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 text-foreground backdrop:bg-acn-black/70",
+    "m-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 text-foreground backdrop:bg-scrim/70",
 };
 
 /** Campo de texto, lista ou área de texto; com borda vermelha quando há erro. */

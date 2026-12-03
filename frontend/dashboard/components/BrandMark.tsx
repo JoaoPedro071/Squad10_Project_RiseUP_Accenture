@@ -1,10 +1,12 @@
 import Image from "next/image";
 
 // Arquivos OFICIAIS da marca (public/brand), usados como vieram: sem mudar
-// desenho, cor ou opacidade. O sistema é escuro, então o logo é o branco.
+// desenho, cor ou opacidade. Logo branco no tema escuro e preto no claro; o
+// símbolo ">" é roxo nos dois.
 const SYMBOL_SRC = "/brand/GreatherThan.svg";
-const LOGO_SRC = "/brand/accenture-logo-branco.svg";
-const LOGO_RATIO = 378 / 104; // proporção do viewBox do logo
+const LOGO_DARK_THEME_SRC = "/brand/accenture-logo-branco.svg";
+const LOGO_LIGHT_THEME_SRC = "/brand/accenture-logo-preto.svg";
+const LOGO_RATIO = 378 / 104; // proporção do viewBox dos logos
 
 type GreaterThanProps = {
   size?: number; // px (o símbolo é quadrado)
@@ -27,17 +29,30 @@ export function GreaterThan({ size = 24, className = "", eager = false }: Greate
   );
 }
 
-/** Logo completo da Accenture, horizontal, versão para fundo escuro. */
+/** Logo completo da Accenture, horizontal. As duas versões vão no HTML e o
+ * CSS mostra a do tema (data-theme): troca sem JavaScript e sem piscar. A
+ * escondida (display: none) fica fora do leitor de tela. */
 export function AccentureLogo({ height = 32, className = "" }: { height?: number; className?: string }) {
+  const width = Math.round(height * LOGO_RATIO);
   return (
-    <Image
-      src={LOGO_SRC}
-      alt="Accenture"
-      width={Math.round(height * LOGO_RATIO)}
-      height={height}
-      loading="eager"
-      className={className}
-    />
+    <span className={`flex w-fit ${className}`}>
+      <Image
+        src={LOGO_DARK_THEME_SRC}
+        alt="Accenture"
+        width={width}
+        height={height}
+        loading="eager"
+        className="light:hidden"
+      />
+      <Image
+        src={LOGO_LIGHT_THEME_SRC}
+        alt="Accenture"
+        width={width}
+        height={height}
+        loading="eager"
+        className="hidden light:block"
+      />
+    </span>
   );
 }
 

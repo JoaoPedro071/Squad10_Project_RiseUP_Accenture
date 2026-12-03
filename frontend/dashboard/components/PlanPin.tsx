@@ -110,7 +110,7 @@ function PlanPin({
         // anima. No modo de edição o pin não sobe (o cadeado por cima ficaria
         // desalinhado) e pr-10 (40 px) reserva o lugar do cadeado: 8 px da
         // borda + 28 px do quadrado + folga (o nome trunca antes).
-        className={`group relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-surface-elevated px-3 text-left shadow-md shadow-acn-black/40 transition-[translate,border-color] duration-150 ease-[var(--ease-out)] hover:border-action focus-visible:border-action ${
+        className={`group relative flex h-16 w-full items-center gap-2.5 rounded-md border bg-surface-elevated px-3 text-left shadow-md shadow-shade/40 transition-[translate,border-color] duration-150 ease-[var(--ease-out)] hover:border-action focus-visible:border-action ${
           inFocus || dragging ? "border-action" : "border-border"
         } ${
           editMode ? "pr-10" : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5"

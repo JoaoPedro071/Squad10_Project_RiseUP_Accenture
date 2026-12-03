@@ -190,7 +190,7 @@ export default function ImageForm({ image }: ImageFormProps) {
           <img
             src={mediaUrl(values.url.trim())}
             alt="Prévia da imagem"
-            className="mt-2 h-40 w-full rounded-md border border-border bg-background object-contain"
+            className="mt-2 h-40 w-full rounded-md border border-border bg-screen object-contain"
           />
         )}
       </div>

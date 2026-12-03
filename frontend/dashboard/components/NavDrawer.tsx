@@ -17,6 +17,7 @@ import { canManage } from "@/lib/permissions";
 import type { User } from "@/types/api";
 import BrandMark from "./BrandMark";
 import LogoutButton from "./LogoutButton";
+import ThemeSwitcher from "./ThemeSwitcher";
 
 const links = [
   { href: "/", label: "Planta", icon: MapIcon },
@@ -100,7 +101,7 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-acn-black/60 transition-opacity duration-250 ease-[var(--ease-out)] ${
+        className={`fixed inset-0 z-40 bg-scrim/60 transition-opacity duration-250 ease-[var(--ease-out)] ${
           open ? "opacity-100 will-change-[opacity]" : "pointer-events-none opacity-0"
         }`}
       />
@@ -167,9 +168,16 @@ export default function NavDrawer({ id, open, user, onClose }: NavDrawerProps) {
           </ul>
         </nav>
 
-        {/* Rodapé: um único bloco com nome e perfil à esquerda (o nome trunca)
-            e Sair à direita, centralizados na vertical. */}
-        <div className="shrink-0 border-t border-border p-3">
+        {/* Rodapé: o tema (Sistema, Claro, Escuro) e, embaixo, um único bloco
+            com nome e perfil à esquerda (o nome trunca) e Sair à direita,
+            centralizados na vertical. */}
+        <div className="flex shrink-0 flex-col gap-3 border-t border-border p-3">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <span aria-hidden="true" className="text-caption text-foreground-secondary">
+              Tema
+            </span>
+            <ThemeSwitcher />
+          </div>
           <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-elevated p-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-body-sm font-semibold">{user.name}</p>

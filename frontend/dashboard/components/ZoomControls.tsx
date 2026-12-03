@@ -41,7 +41,7 @@ export default function ZoomControls({
       data-zoom-controls
       role="group"
       aria-label="Controles da planta"
-      className="absolute bottom-4 left-4 z-20 flex flex-col gap-1 rounded-lg border border-border bg-surface-elevated p-1 shadow-lg shadow-acn-black/40"
+      className="absolute bottom-4 left-4 z-20 flex flex-col gap-1 rounded-lg border border-border bg-surface-elevated p-1 shadow-lg shadow-shade/40"
     >
       <button
         type="button"

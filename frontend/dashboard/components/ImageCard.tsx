@@ -55,7 +55,7 @@ export default function ImageCard({
         <img
           src={mediaUrl(image.url)}
           alt=""
-          className="h-36 w-full rounded-md border border-border bg-background object-contain"
+          className="h-36 w-full rounded-md border border-border bg-screen object-contain"
         />
         <div className="mt-3 flex items-start justify-between gap-2">
           <h2 className={`leading-tight ${ui.sectionTitle}`}>{image.title}</h2>

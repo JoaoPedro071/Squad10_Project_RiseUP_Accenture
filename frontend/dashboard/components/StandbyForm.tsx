@@ -88,7 +88,7 @@ export default function StandbyForm({
               onChange={() => setSelectedId(NONE)}
               className="h-4 w-4 accent-action"
             />
-            <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-border bg-background text-foreground-secondary">
+            <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-border bg-screen text-screen-foreground">
               <Square aria-hidden="true" className="h-4 w-4" />
             </span>
             <span>
@@ -112,7 +112,7 @@ export default function StandbyForm({
               <img
                 src={mediaUrl(image.url)}
                 alt=""
-                className="h-12 w-20 shrink-0 rounded-md border border-border bg-background object-contain"
+                className="h-12 w-20 shrink-0 rounded-md border border-border bg-screen object-contain"
               />
               <span>
                 <span className="block font-semibold">{image.title}</span>

@@ -1,5 +1,6 @@
 // Dados da página /design: os tokens de app/globals.css com o valor de cada
-// um. Ao mudar um token em globals.css, atualize aqui também.
+// um nos temas escuro (hex) e claro (light). Ao mudar um token em
+// globals.css, atualize aqui também.
 // As classes ficam escritas por extenso (ex.: "bg-acn-purple-600") para o
 // Tailwind encontrá-las e gerar o CSS.
 
@@ -8,7 +9,9 @@ export type ColorToken = {
   swatch: string; // classe de fundo da amostra
   hex: string;
   use?: string; // para que serve (semânticos)
-  ref?: string; // primitivo para o qual aponta
+  ref?: string; // primitivo para o qual aponta (tema escuro)
+  light?: string; // valor no tema claro (semânticos)
+  lightRef?: string; // primitivo no tema claro
 };
 
 export type ColorGroup = { title: string; description: string; tokens: ColorToken[] };
@@ -18,40 +21,50 @@ export const colorGroups: ColorGroup[] = [
     title: "Semânticos: superfícies e bordas",
     description: "Use estes nos componentes.",
     tokens: [
-      { token: "background", swatch: "bg-background", hex: "#000000", ref: "acn-black", use: "Fundo da página" },
-      { token: "surface", swatch: "bg-surface", hex: "#0C0C0A", ref: "acn-gray-950", use: "Cabeçalho, menu, modais" },
-      { token: "surface-elevated", swatch: "bg-surface-elevated", hex: "#161613", ref: "acn-gray-900", use: "Cards" },
-      { token: "surface-hover", swatch: "bg-surface-hover", hex: "#20201C", ref: "acn-gray-850", use: "Hover sobre card" },
-      { token: "border", swatch: "bg-border", hex: "#2E2E29", ref: "acn-gray-800", use: "Borda decorativa" },
-      { token: "border-strong", swatch: "bg-border-strong", hex: "#6B6B62", ref: "acn-gray-600", use: "Borda de campo (3:1)" },
+      { token: "background", swatch: "bg-background", hex: "#000000", light: "#FFFFFF", lightRef: "acn-white", ref: "acn-black", use: "Fundo da página" },
+      { token: "surface", swatch: "bg-surface", hex: "#0C0C0A", light: "#F5F5F0", lightRef: "acn-gray-75", ref: "acn-gray-950", use: "Cabeçalho, menu, modais" },
+      { token: "surface-elevated", swatch: "bg-surface-elevated", hex: "#161613", light: "#FAFAF7", lightRef: "acn-gray-50", ref: "acn-gray-900", use: "Cards" },
+      { token: "surface-hover", swatch: "bg-surface-hover", hex: "#20201C", light: "#EDEDE5", lightRef: "acn-gray-150", ref: "acn-gray-850", use: "Hover sobre card" },
+      { token: "border", swatch: "bg-border", hex: "#2E2E29", light: "#DCDCD0", lightRef: "acn-gray-200", ref: "acn-gray-800", use: "Borda decorativa" },
+      { token: "border-strong", swatch: "bg-border-strong", hex: "#6B6B62", light: "#7C7C73", lightRef: "acn-gray-550", ref: "acn-gray-600", use: "Borda de campo (3:1)" },
     ],
   },
   {
     title: "Semânticos: texto, ação e foco",
-    description: "Todo texto tem contraste AA (4,5:1 ou mais) sobre as superfícies.",
+    description: "Todo texto tem contraste AA (4,5:1 ou mais) sobre as superfícies, nos dois temas.",
     tokens: [
-      { token: "foreground", swatch: "bg-foreground", hex: "#FFFFFF", ref: "acn-white", use: "Texto principal" },
-      { token: "foreground-soft", swatch: "bg-foreground-soft", hex: "#B4B4AA", ref: "acn-gray-300", use: "Descrições" },
-      { token: "foreground-secondary", swatch: "bg-foreground-secondary", hex: "#96968C", ref: "acn-gray", use: "Texto secundário" },
-      { token: "action", swatch: "bg-action", hex: "#A100FF", ref: "acn-purple-600", use: "Botão principal (fundo)" },
-      { token: "action-hover", swatch: "bg-action-hover", hex: "#7500C0", ref: "acn-purple-800", use: "Hover do botão principal" },
-      { token: "action-foreground", swatch: "bg-action-foreground", hex: "#FFFFFF", ref: "acn-white", use: "Texto sobre o roxo" },
-      { token: "action-text", swatch: "bg-action-text", hex: "#BE82FF", ref: "acn-purple-400", use: "Texto e ícone roxos" },
-      { token: "focus", swatch: "bg-focus", hex: "#BE82FF", ref: "acn-purple-400", use: "Contorno de foco" },
+      { token: "foreground", swatch: "bg-foreground", hex: "#FFFFFF", light: "#000000", lightRef: "acn-black", ref: "acn-white", use: "Texto principal" },
+      { token: "foreground-soft", swatch: "bg-foreground-soft", hex: "#B4B4AA", light: "#3D3D37", lightRef: "acn-gray-750", ref: "acn-gray-300", use: "Descrições" },
+      { token: "foreground-secondary", swatch: "bg-foreground-secondary", hex: "#96968C", light: "#5C5C54", lightRef: "acn-gray-650", ref: "acn-gray", use: "Texto secundário" },
+      { token: "action", swatch: "bg-action", hex: "#A100FF", light: "#A100FF", lightRef: "acn-purple-600", ref: "acn-purple-600", use: "Botão principal (fundo)" },
+      { token: "action-hover", swatch: "bg-action-hover", hex: "#7500C0", light: "#7500C0", lightRef: "acn-purple-800", ref: "acn-purple-800", use: "Hover do botão principal" },
+      { token: "action-foreground", swatch: "bg-action-foreground", hex: "#FFFFFF", light: "#FFFFFF", lightRef: "acn-white", ref: "acn-white", use: "Texto sobre o roxo" },
+      { token: "action-text", swatch: "bg-action-text", hex: "#BE82FF", light: "#7500C0", lightRef: "acn-purple-800", ref: "acn-purple-400", use: "Texto e ícone roxos" },
+      { token: "focus", swatch: "bg-focus", hex: "#BE82FF", light: "#A100FF", lightRef: "acn-purple-600", ref: "acn-purple-400", use: "Contorno de foco" },
     ],
   },
   {
     title: "Semânticos: estados e avisos",
     description: "Sempre com ícone e texto: a cor nunca aparece sozinha.",
     tokens: [
-      { token: "status-busy", swatch: "bg-status-busy", hex: "#BE82FF", use: "Em uso" },
-      { token: "status-available", swatch: "bg-status-available", hex: "#4ADE80", use: "Disponível" },
-      { token: "status-paused", swatch: "bg-status-paused", hex: "#E6DCFF", use: "Em pausa" },
-      { token: "status-error", swatch: "bg-status-error", hex: "#FB923C", use: "Erro" },
-      { token: "status-off", swatch: "bg-status-off", hex: "#96968C", use: "Desligada" },
-      { token: "info", swatch: "bg-info", hex: "#E6DCFF", use: "Aviso informativo" },
-      { token: "warning", swatch: "bg-warning", hex: "#FACC15", use: "Atenção" },
-      { token: "danger", swatch: "bg-danger", hex: "#F87171", use: "Erro e ações que removem" },
+      { token: "status-busy", swatch: "bg-status-busy", hex: "#BE82FF", light: "#7500C0", lightRef: "acn-purple-800", use: "Em uso" },
+      { token: "status-available", swatch: "bg-status-available", hex: "#4ADE80", light: "#166534", use: "Disponível" },
+      { token: "status-paused", swatch: "bg-status-paused", hex: "#E6DCFF", light: "#460073", lightRef: "acn-purple-950", use: "Em pausa" },
+      { token: "status-error", swatch: "bg-status-error", hex: "#FB923C", light: "#9A3412", use: "Erro" },
+      { token: "status-off", swatch: "bg-status-off", hex: "#96968C", light: "#5C5C54", lightRef: "acn-gray-650", use: "Desligada" },
+      { token: "info", swatch: "bg-info", hex: "#E6DCFF", light: "#460073", lightRef: "acn-purple-950", use: "Aviso informativo" },
+      { token: "warning", swatch: "bg-warning", hex: "#FACC15", light: "#854D0E", use: "Atenção" },
+      { token: "danger", swatch: "bg-danger", hex: "#F87171", light: "#B91C1C", use: "Erro e ações que removem" },
+    ],
+  },
+  {
+    title: "Só do dashboard: sombras, camadas e tela",
+    description: "Sombra e camada são pretas no escuro e translúcidas (mais suaves) no claro. A tela física é preta nos dois.",
+    tokens: [
+      { token: "shade", swatch: "bg-shade", hex: "#000000", ref: "acn-black", light: "preto 35%", use: "Sombras (shadow-shade/40)" },
+      { token: "scrim", swatch: "bg-scrim", hex: "#000000", ref: "acn-black", light: "preto 60%", use: "Atrás de modal e menu (/60, /70)" },
+      { token: "screen", swatch: "bg-screen", hex: "#000000", ref: "acn-black", light: "#000000", lightRef: "acn-black", use: "Prévias da tela (imagens, tela preta)" },
+      { token: "screen-foreground", swatch: "bg-screen-foreground", hex: "#96968C", ref: "acn-gray", light: "#96968C", lightRef: "acn-gray", use: "Ícone sobre a tela preta" },
     ],
   },
   {
@@ -81,6 +94,19 @@ export const colorGroups: ColorGroup[] = [
       { token: "acn-gray-300", swatch: "bg-acn-gray-300", hex: "#B4B4AA" },
       { token: "acn-gray-light (100)", swatch: "bg-acn-gray-light", hex: "#E6E6DC" },
       { token: "acn-white", swatch: "bg-acn-white", hex: "#FFFFFF" },
+    ],
+  },
+  {
+    title: "Primitivos: neutros do tema claro",
+    description: "Derivados de #E6E6DC e #96968C para fundo branco (só no dashboard).",
+    tokens: [
+      { token: "acn-gray-50", swatch: "bg-acn-gray-50", hex: "#FAFAF7" },
+      { token: "acn-gray-75", swatch: "bg-acn-gray-75", hex: "#F5F5F0" },
+      { token: "acn-gray-150", swatch: "bg-acn-gray-150", hex: "#EDEDE5" },
+      { token: "acn-gray-200", swatch: "bg-acn-gray-200", hex: "#DCDCD0" },
+      { token: "acn-gray-550", swatch: "bg-acn-gray-550", hex: "#7C7C73" },
+      { token: "acn-gray-650", swatch: "bg-acn-gray-650", hex: "#5C5C54" },
+      { token: "acn-gray-750", swatch: "bg-acn-gray-750", hex: "#3D3D37" },
     ],
   },
 ];

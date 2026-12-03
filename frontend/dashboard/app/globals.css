@@ -127,6 +127,84 @@
 }
 /* ========================= fim do bloco de tokens ========================= */
 
+/* ==========================================================================
+ * SÓ DO DASHBOARD: tema claro (o player é sempre escuro).
+ * O tema vem do atributo data-theme ("light" | "dark") no <html>, aplicado
+ * antes da pintura pelo script do <head> (app/layout.tsx, lib/theme.ts).
+ * Sem atributo, vale o escuro do bloco acima. Os componentes NÃO mudam:
+ * usam os mesmos tokens semânticos, redefinidos abaixo para o claro.
+ * Contraste (WCAG 2.1) no claro: texto 4,5:1 ou mais sobre background,
+ * surface, surface-elevated, surface-hover e os fundos tingidos (/10, /15);
+ * borda de campo e foco 3:1 ou mais.
+ * ========================================================================== */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+@theme static {
+  /* Neutros quentes derivados para o claro (mesmo matiz do #96968C/#E6E6DC).
+   * static: sempre gerados, mesmo usados só no seletor do claro. */
+  --color-acn-gray-50: #fafaf7; /* claro: superfície elevada (cards) */
+  --color-acn-gray-75: #f5f5f0; /* claro: superfície */
+  --color-acn-gray-150: #edede5; /* claro: hover sobre card */
+  --color-acn-gray-200: #dcdcd0; /* claro: borda decorativa */
+  --color-acn-gray-550: #7c7c73; /* claro: borda de campo (3,3:1 ou mais) */
+  --color-acn-gray-650: #5c5c54; /* claro: texto secundário (5:1 ou mais) */
+  --color-acn-gray-750: #3d3d37; /* claro: descrições (7,7:1 ou mais) */
+
+  /* Tokens só do dashboard (valores do escuro; o claro redefine abaixo) */
+  --color-shade: var(--color-acn-black); /* cor das sombras (shadow-shade/40) */
+  --color-scrim: var(--color-acn-black); /* camada atrás de modal e menu */
+  --color-screen: var(--color-acn-black); /* a tela física (prévias): preta nos dois temas */
+  --color-screen-foreground: var(--color-acn-gray); /* ícone sobre a tela preta (7:1) */
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* Tema claro: os mesmos tokens semânticos com os valores para fundo branco.
+ * Sem a camada (unlayered) para valer sobre os valores do @theme. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* superfícies e bordas */
+  --color-background: var(--color-acn-white);
+  --color-surface: var(--color-acn-gray-75);
+  --color-surface-elevated: var(--color-acn-gray-50);
+  --color-surface-hover: var(--color-acn-gray-150);
+  --color-border: var(--color-acn-gray-200);
+  --color-border-strong: var(--color-acn-gray-550);
+
+  /* texto */
+  --color-foreground: var(--color-acn-black);
+  --color-foreground-secondary: var(--color-acn-gray-650);
+  --color-foreground-soft: var(--color-acn-gray-750);
+
+  /* ação e foco: #A100FF é o fundo do botão (branco sobre ele: 5,3:1); texto
+   * roxo usa o #7500C0 (5,7:1 ou mais), pois o #A100FF cai abaixo de AA nos
+   * fundos tingidos. */
+  --color-action: var(--color-acn-purple-600);
+  --color-action-hover: var(--color-acn-purple-800);
+  --color-action-foreground: var(--color-acn-white);
+  --color-action-text: var(--color-acn-purple-800);
+  --color-focus: var(--color-acn-purple-600);
+
+  /* estados e avisos: versões escuras (4,6:1 ou mais no fundo tingido) */
+  --color-status-busy: var(--color-acn-purple-800);
+  --color-status-available: #166534;
+  --color-status-paused: var(--color-acn-purple-950);
+  --color-status-error: #9a3412;
+  --color-status-off: var(--color-acn-gray-650);
+  --color-danger: #b91c1c;
+  --color-warning: #854d0e;
+  --color-info: var(--color-acn-purple-950);
+
+  /* sombras e camadas mais suaves: o preto translúcido multiplica o /40, /60
+   * das classes (ex.: shadow-shade/40 vira 14% de preto). */
+  --color-shade: rgb(0 0 0 / 0.35);
+  --color-scrim: rgb(0 0 0 / 0.6);
+}
+
 /* Movimento (só do dashboard). */
 :root {
   --motion-fast: 120ms;
@@ -160,9 +238,10 @@
   }
 }
 
-/* Transição curta para botões, links e cards. */
+/* Transição curta para botões, links e cards. Sem box-shadow (sombra não
+ * anima: repintar a sombra a cada quadro custa caro). */
 @utility interactive {
-  transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+  transition-property: color, background-color, border-color, opacity, scale;
   transition-duration: var(--motion-fast);
   transition-timing-function: var(--ease-out);
   &:active:not(:disabled) {
@@ -170,12 +249,12 @@
   }
 }
 
-/* Barra de rolagem fina e escura (áreas que rolam por dentro, ex.: modal da
- * tela). Só aparece com overflow-y-auto quando o conteúdo passa. Firefox e
+/* Barra de rolagem fina na cor do texto do tema, translúcida (áreas que
+ * rolam por dentro, ex.: modal da tela). Só aparece com overflow-y-auto quando o conteúdo passa. Firefox e
  * Chrome/Edge novos usam scrollbar-width/color; os demais, ::-webkit-scrollbar. */
 @utility scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+  scrollbar-color: color-mix(in oklab, var(--color-foreground) 15%, transparent) transparent;
   &::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -184,11 +263,11 @@
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgb(255 255 255 / 0.15);
+    background: color-mix(in oklab, var(--color-foreground) 15%, transparent);
     border-radius: 9999px;
   }
   &::-webkit-scrollbar-thumb:hover {
-    background: rgb(255 255 255 / 0.25);
+    background: color-mix(in oklab, var(--color-foreground) 25%, transparent);
   }
   &::-webkit-scrollbar-button {
     display: none;

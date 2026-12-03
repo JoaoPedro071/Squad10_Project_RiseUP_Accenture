@@ -17,7 +17,8 @@ import { colorGroups, typeScale } from "./tokens";
 export const dynamic = "force-dynamic";
 
 // Referência do design system (só para quem está logado; fora do menu,
-// acesso por /design). Mostra os componentes REAIS do dashboard: o que muda
+// acesso por /design). As amostras seguem o tema escolhido no menu; os
+// valores dos dois temas aparecem escritos em cada cor. Mostra os componentes REAIS do dashboard: o que muda
 // neles aparece aqui automaticamente. Só os valores das cores ficam em
 // ./tokens.ts (atualize junto com app/globals.css).
 
@@ -49,7 +50,7 @@ export default async function DesignPage() {
     <div className="flex flex-col gap-12 pb-12">
       <PageHeader
         title="Design system"
-        subtitle="Tokens e componentes do Experience Manager (marca Accenture, modo escuro)."
+        subtitle="Tokens e componentes do Experience Manager (marca Accenture). Para comparar os temas, troque Sistema/Claro/Escuro no menu."
       />
 
       <Section id="design-colors" title="Cores">
@@ -67,10 +68,22 @@ export default async function DesignPage() {
                     className={`h-12 w-full rounded-md border border-border ${color.swatch}`}
                   />
                   <code className="text-body-sm font-semibold break-all">{color.token}</code>
-                  <span className="text-caption text-foreground-soft">
-                    {color.hex}
-                    {color.ref && <> · {color.ref}</>}
-                  </span>
+                  {color.light ? (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-caption text-foreground-soft">
+                      <dt>Escuro</dt>
+                      <dd>
+                        {color.hex}
+                        {color.ref && <> · {color.ref}</>}
+                      </dd>
+                      <dt>Claro</dt>
+                      <dd>
+                        {color.light}
+                        {color.lightRef && <> · {color.lightRef}</>}
+                      </dd>
+                    </dl>
+                  ) : (
+                    <span className="text-caption text-foreground-soft">{color.hex}</span>
+                  )}
                   {color.use && (
                     <span className="text-caption text-foreground-secondary">{color.use}</span>
                   )}
@@ -238,8 +251,8 @@ export default async function DesignPage() {
 
       <Section id="design-brand" title="Símbolo e logo">
         <p className="text-body-sm text-foreground-secondary">
-          Arquivos oficiais em public/brand, sem alterar desenho, cor ou opacidade. Fundo escuro:
-          logo branco.
+          Arquivos oficiais em public/brand, sem alterar desenho, cor ou opacidade. Logo branco
+          no tema escuro e preto no claro; o símbolo &gt; é roxo nos dois.
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           <div className={`${ui.card} flex flex-col items-start gap-4`}>

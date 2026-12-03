@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "@/components/navbar";
 import AppMain from "@/components/AppMain";
+import ThemeSync from "@/components/ThemeSync";
+import { themeScript } from "@/lib/theme";
 import { currentUser } from "@/services/session";
 
 // Fonte da marca. Expõe --font-graphik, usada por font-sans (globals.css).
@@ -27,11 +29,19 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await currentUser();
 
   return (
+    // suppressHydrationWarning: o script do <head> põe data-theme no <html>
+    // antes do React; o React aceita o atributo em vez de reclamar.
     <html
       lang="pt-BR"
       className={`${graphik.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Tema (Sistema/Claro/Escuro) aplicado antes da 1ª pintura: sem piscar. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex h-full flex-col">
+        <ThemeSync />
         <Navbar user={user} />
         <AppMain>{children}</AppMain>
       </body>
