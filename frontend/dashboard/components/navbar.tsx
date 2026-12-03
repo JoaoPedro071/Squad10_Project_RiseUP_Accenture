@@ -11,7 +11,7 @@ import StatusLegend from "./StatusLegend";
 
 const DRAWER_ID = "nav-drawer";
 
-// Cabeçalho: botão de menu (abre o menu lateral) e logo, colados à esquerda,
+// Cabeçalho: botão de menu (abre o menu lateral) e o símbolo ">", colados à esquerda,
 // em todas as larguras. Na planta (/), a legenda dos estados fica à direita
 // (a partir de md). Sem usuário (página de login), mostra só o logo.
 export default function Navbar({ user }: { user: User | null }) {
@@ -43,7 +43,7 @@ export default function Navbar({ user }: { user: User | null }) {
             >
               <Menu aria-hidden="true" className="h-5 w-5" />
             </button>
-            <Link href="/" className="rounded-md" aria-label="Experience Manager, ir para a planta">
+            <Link href="/" className="flex rounded-md" aria-label="Experience Manager, ir para a planta">
               <BrandMark />
             </Link>
             {onPlan && (
@@ -57,7 +57,7 @@ export default function Navbar({ user }: { user: User | null }) {
         ) : (
           // Na tela de login, o logo não é link (evita o Next pré-carregar a
           // planta sem sessão e reaproveitar o redirecionamento depois de entrar).
-          <span>
+          <span aria-label="Experience Manager" role="img" className="flex">
             <BrandMark />
           </span>
         )}

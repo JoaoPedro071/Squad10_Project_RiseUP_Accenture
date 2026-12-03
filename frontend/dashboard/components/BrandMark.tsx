@@ -1,22 +1,53 @@
-// Logo provisório: o símbolo ">" oficial da Accenture + o nome do produto.
-// O logo completo (texto preto) não aparece no fundo escuro e o guia proíbe
-// alterar a arte; ele entra aqui quando vier a versão branca.
-export function GreaterThan({ className = "h-5 w-5" }: { className?: string }) {
+import Image from "next/image";
+
+// Arquivos OFICIAIS da marca (public/brand), usados como vieram: sem mudar
+// desenho, cor ou opacidade. O sistema é escuro, então o logo é o branco.
+const SYMBOL_SRC = "/brand/GreatherThan.svg";
+const LOGO_SRC = "/brand/accenture-logo-branco.svg";
+const LOGO_RATIO = 378 / 104; // proporção do viewBox do logo
+
+type GreaterThanProps = {
+  size?: number; // px (o símbolo é quadrado)
+  className?: string;
+  eager?: boolean; // true no topo da página (sem esperar o carregamento lazy)
+};
+
+/** Símbolo ">" oficial. Decorativo (alt vazio): o nome acessível fica com
+ * quem o usa (ex.: o link do cabeçalho). */
+export function GreaterThan({ size = 24, className = "", eager = false }: GreaterThanProps) {
   return (
-    <svg viewBox="0 0 1000 1000" aria-hidden="true" className={className}>
-      <polygon
-        fill="#8800f9"
-        points="97.5 676.1 567.9 500.9 97.5 316.9 97.5 74.2 902.5 398.4 902.5 599.9 97.5 925.8 97.5 676.1"
-      />
-    </svg>
+    <Image
+      src={SYMBOL_SRC}
+      alt=""
+      width={size}
+      height={size}
+      loading={eager ? "eager" : "lazy"}
+      className={`shrink-0 ${className}`}
+    />
   );
 }
 
+/** Logo completo da Accenture, horizontal, versão para fundo escuro. */
+export function AccentureLogo({ height = 32, className = "" }: { height?: number; className?: string }) {
+  return (
+    <Image
+      src={LOGO_SRC}
+      alt="Accenture"
+      width={Math.round(height * LOGO_RATIO)}
+      height={height}
+      loading="eager"
+      className={className}
+    />
+  );
+}
+
+/** Marca do cabeçalho e do menu lateral: só o símbolo, sem caixa em volta,
+ * numa área de 44 px (10 px de espaço livre em cada lado do símbolo de 24 px),
+ * a mesma altura do botão de menu ao lado. */
 export default function BrandMark() {
   return (
-    <span className="flex items-center gap-2">
-      <GreaterThan />
-      <span className="font-semibold tracking-tight text-foreground">Experience Manager</span>
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+      <GreaterThan size={24} eager />
     </span>
   );
 }
