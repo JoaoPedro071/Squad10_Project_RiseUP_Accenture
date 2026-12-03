@@ -4,6 +4,7 @@ import { Eye, EyeOff, Pencil, Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import { mediaUrl } from "@/lib/config";
 import { orientationLabel } from "@/lib/orientation";
 import { ui } from "@/lib/ui";
@@ -15,12 +16,16 @@ type ImageCardProps = {
   image: Image;
   isStandby: boolean; // é a imagem de stand-by atual (não pode ser inativada)
   canManage: boolean; // Coordenação: pode editar e inativar
+  className?: string; // ex.: animação de entrada (useIntroCascade)
+  style?: CSSProperties;
 };
 
 export default function ImageCard({
   image,
   isStandby,
   canManage,
+  className = "",
+  style,
 }: ImageCardProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -48,7 +53,8 @@ export default function ImageCard({
   // Mesmo formato do ExperienceCard: corpo em cima, rodapé com os botões embaixo.
   return (
     <article
-      className={`${ui.cardFrame} ${image.active ? "" : "opacity-60"}`}
+      className={`${ui.cardFrame} ${image.active ? "" : "opacity-60"} ${className}`}
+      style={style}
     >
       <div className="flex flex-1 flex-col p-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}

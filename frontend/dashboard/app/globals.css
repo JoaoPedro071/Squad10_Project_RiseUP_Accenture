@@ -211,6 +211,105 @@
   --motion-base: 200ms;
   --motion-slow: 320ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Animações de entrada e saída (classes animate-* abaixo) */
+  --anim-duration: 200ms; /* entradas: página, cards, modais */
+  --anim-duration-exit: 150ms; /* saídas */
+  --anim-stagger: 30ms; /* passo da cascata dos cards (hooks/useIntroCascade) */
+}
+
+/* Atraso de cada elemento (cascata): style={{ "--anim-delay": "60ms" }}.
+ * Não herda: um modal aberto dentro de um card não pega o atraso do card. */
+@property --anim-delay {
+  syntax: "<time>";
+  inherits: false;
+  initial-value: 0ms;
+}
+
+/* ==========================================================================
+ * ANIMAÇÕES DE ENTRADA E SAÍDA: só transform e opacity (a placa de vídeo
+ * anima sem refazer o layout nem repintar).
+ * - Entradas só definem o "from": o elemento termina no próprio estilo (ex.:
+ *   card inativo com opacity-60 para em 0,6, sem pular de 1 para 0,6).
+ *   fill "backwards": parado no "from" durante o atraso; ao terminar, não
+ *   segura nada (sem camada extra presa no elemento).
+ * - Saídas só definem o "to" e seguram o fim (forwards) até o elemento sair.
+ * - Menos movimento (prefers-reduced-motion): sem animação, o elemento
+ *   aparece direto no estado final.
+ * ========================================================================== */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes fade-up-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes zoom-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Entradas */
+@utility animate-fade-up {
+  animation: fade-up var(--anim-duration) var(--ease-out) var(--anim-delay) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-fade-in {
+  animation: fade-in var(--anim-duration) var(--ease-out) var(--anim-delay) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-zoom-in {
+  animation: zoom-in var(--anim-duration) var(--ease-out) var(--anim-delay) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Saídas */
+@utility animate-fade-up-out {
+  animation: fade-up-out var(--anim-duration-exit) var(--ease-out) var(--anim-delay) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-fade-out {
+  animation: fade-out var(--anim-duration-exit) var(--ease-out) var(--anim-delay) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-zoom-out {
+  animation: zoom-out var(--anim-duration-exit) var(--ease-out) var(--anim-delay) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @theme {

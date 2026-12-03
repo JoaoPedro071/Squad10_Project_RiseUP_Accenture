@@ -228,7 +228,7 @@ export default function ScreenModal({
         // Celular: quase a tela toda. A partir de md: 56rem (o maior caso de
         // antes) × até 44rem de altura, sem passar da janela. Os max-* também
         // trocam o limite padrão do navegador para <dialog>.
-        className="relative m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-border bg-surface-elevated p-0 text-foreground backdrop:bg-scrim/70 md:h-[min(44rem,calc(100dvh-2rem))] md:max-h-[calc(100dvh-2rem)] md:w-[56rem] md:max-w-[calc(100vw-2rem)]"
+        className={`relative m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-border bg-surface-elevated p-0 text-foreground backdrop:bg-scrim/70 md:h-[min(44rem,calc(100dvh-2rem))] md:max-h-[calc(100dvh-2rem)] md:w-[56rem] md:max-w-[calc(100vw-2rem)] ${ui.modalMotion}`}
       >
         <button
           type="button"

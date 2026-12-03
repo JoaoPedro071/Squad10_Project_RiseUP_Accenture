@@ -4,6 +4,7 @@ import { contentLabel, pendingNote } from "@/lib/content";
 import type { Catalog } from "@/lib/content";
 import { screenOrientationText } from "@/lib/orientation";
 import { ui } from "@/lib/ui";
+import type { CSSProperties } from "react";
 import type { Client } from "@/types/api";
 import StatusBadge from "./StatusBadge";
 
@@ -15,6 +16,8 @@ type ClientCardProps = {
   number?: number; // modo de identificação
   onOpen: () => void; // abre os detalhes (ScreenModal)
   onFocus: () => void;
+  className?: string; // ex.: animação de entrada (useIntroCascade)
+  style?: CSSProperties;
 };
 
 // Card da lista de telas: a área de cima inteira é UM botão que abre os
@@ -28,12 +31,17 @@ export default function ClientCard({
   number,
   onOpen,
   onFocus,
+  className = "",
+  style,
 }: ClientCardProps) {
   const note = pendingNote(client);
   const detailsId = `client-${client.id}-details`;
 
   return (
-    <article className="interactive flex h-full flex-col rounded-lg border border-border bg-surface-elevated hover:border-action-text/60">
+    <article
+      className={`interactive flex h-full flex-col rounded-lg border border-border bg-surface-elevated hover:border-action-text/60 ${className}`}
+      style={style}
+    >
       <button
         type="button"
         onClick={onOpen}

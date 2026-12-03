@@ -19,6 +19,10 @@ const ghostColors = "text-foreground-secondary hover:bg-action/10 hover:text-for
 const tileBase =
   "interactive flex w-full flex-col items-center justify-start gap-1 rounded-md px-2 py-2.5 text-center text-caption leading-tight font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
+// Entrada dos modais (<dialog>): roda quando o showModal() o mostra. Sem
+// saída: hoje fechar desmonta o modal na hora (ver ScreenModal).
+const modalMotion = "animate-zoom-in backdrop:animate-fade-in";
+
 export const ui = {
   /** Coluna da página: a mesma no cabeçalho e no conteúdo (alinha logo e títulos). */
   container: "mx-auto w-full max-w-7xl px-4 md:px-8",
@@ -60,6 +64,8 @@ export const ui = {
   overline: "text-caption font-semibold tracking-wide text-foreground-secondary uppercase",
   /** Lista vazia (borda tracejada). */
   emptyState: "rounded-lg border border-dashed border-border p-8 text-foreground-secondary",
+  /** Entrada dos modais com tamanho próprio (ex.: ScreenModal). */
+  modalMotion,
   /** Ícone roxo em quadrado (cabeçalho dos modais e cards). */
   iconTile:
     "flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-action/15 text-action-text",
@@ -75,9 +81,9 @@ export const ui = {
   chip: "inline-flex items-center rounded-full border border-border px-2 py-0.5 text-caption",
   chipAccent:
     "inline-flex items-center rounded-full border border-action-text/50 px-2 py-0.5 text-caption text-action-text",
-  /** Fundo e caixa dos modais (<dialog>). */
-  dialog:
-    "m-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 text-foreground backdrop:bg-scrim/70",
+  /** Fundo e caixa dos modais (<dialog>). Entrada: o fundo com fade e a
+   * caixa com zoom-in (modalMotion). */
+  dialog: `m-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-6 text-foreground backdrop:bg-scrim/70 ${modalMotion}`,
 };
 
 /** Campo de texto, lista ou área de texto; com borda vermelha quando há erro. */

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { useIntroCascade } from "@/hooks/useIntroCascade";
 import { matches } from "@/lib/search";
 import { ui } from "@/lib/ui";
 import type { Image } from "@/types/api";
@@ -26,6 +27,7 @@ export default function ImageList({
 }: ImageListProps) {
   const [query, setQuery] = useState("");
   const shown = images.filter((image) => matches(query, image.title, image.description));
+  const intro = useIntroCascade(); // cascata só na 1ª carga
 
   return (
     <>
@@ -50,9 +52,10 @@ export default function ImageList({
         </p>
       ) : (
         <div className={ui.cardGrid}>
-          {shown.map((image) => (
+          {shown.map((image, index) => (
             <ImageCard
               key={image.id}
+              {...intro(index)}
               image={image}
               isStandby={image.id === standbyImageId}
               canManage={canManage}
